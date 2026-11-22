@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {loadPreview} from './preview-glb.js?v=download-1';
+import {loadPreview} from './preview-glb.js?v=performance-1';
 import {createContactShading, createPreviewLighting} from './preview-lighting.js';
 import {alignRoomPlants, createRoomScreens} from './room-screens.js?v=crt-signal-2';
-import {createRoomParticles} from './room-particles.js?v=office-3';
+import {createRoomParticles} from './room-particles.js?v=performance-1';
 import {createMusicMemory} from './music-memory.js?v=film-1';
 import {createMemoryFlow} from './memory-flow.js';
 import {createRoomInteractions} from './room-interactions.js?v=film-2';

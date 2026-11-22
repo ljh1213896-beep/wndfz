@@ -1,0 +1,104 @@
+{
+  "rural.glb": {
+    "bytes": 95702976,
+    "sha256": "227b0763889383c1248fba216e7659e366cbe673a46f68ef5cc9b09427719afd",
+    "parts": [
+      [
+        "rural.00.bin",
+        20971520,
+        "rural.00.bin.gz",
+        12880070
+      ],
+      [
+        "rural.01.bin",
+        20971520,
+        "rural.01.bin.gz",
+        12528477
+      ],
+      [
+        "rural.02.bin",
+        20971520,
+        "rural.02.bin.gz",
+        12765376
+      ],
+      [
+        "rural.03.bin",
+        20971520,
+        "rural.03.bin.gz",
+        13916974
+      ],
+      [
+        "rural.04.bin",
+        11816896,
+        "rural.04.bin.gz",
+        5861952
+      ]
+    ]
+  },
+  "town.glb": {
+    "bytes": 197053504,
+    "sha256": "e2d831b9c73edfa6dd4cb592415ca4b09f936f66c1ea1a0a60454af5af0248dd",
+    "parts": [
+      [
+        "town.00.bin",
+        20971520,
+        "town.00.bin.gz",
+        10080090
+      ],
+      [
+        "town.01.bin",
+        20971520,
+        "town.01.bin.gz",
+        9281070
+      ],
+      [
+        "town.02.bin",
+        20971520,
+        "town.02.bin.gz",
+        12669658
+      ],
+      [
+        "town.03.bin",
+        20971520,
+        "town.03.bin.gz",
+        9519215
+      ],
+      [
+        "town.04.bin",
+        20971520,
+        "town.04.bin.gz",
+        10076697
+      ],
+      [
+        "town.05.bin",
+        20971520,
+        "town.05.bin.gz",
+        14926890
+      ],
+      [
+        "town.06.bin",
+        20971520,
+        "town.06.bin.gz",
+        9561092
+      ],
+      [
+        "town.07.bin",
+        20971520,
+        "town.07.bin.gz",
+        6196621
+      ],
+      [
+        "town.08.bin",
+        20971520,
+        "town.08.bin.gz",
+        10250244
+      ],
+      [
+        "town.09.bin",
+        8309824,
+        "town.09.bin.gz",
+        5419286
+      ]
+    ]
+  }
+}

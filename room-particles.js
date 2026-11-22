@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createSurfaceCloud} from './surface-cloud.js?v=office-3';
+import {createSurfaceCloud} from './surface-cloud.js?v=performance-1';
 
 const vertex = /* glsl */`
   attribute vec3 tint;

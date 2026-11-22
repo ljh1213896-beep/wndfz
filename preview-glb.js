@@ -3,7 +3,7 @@ import * as T from 'three';
 let manifestRequest;
 const modelIdleTimeout = 30_000;
 
-async function downloadPart(url, target, onProgress, signal) {
+async function downloadPart(url, target, packedSize, onProgress, signal) {
   for (let attempt = 0; attempt < 2; attempt++) {
     signal.throwIfAborted();
     const request = new AbortController();
@@ -20,7 +20,20 @@ async function downloadPart(url, target, onProgress, signal) {
         cache: attempt === 0 ? 'default' : 'reload',
       });
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-      const reader = response.body.getReader();
+      let body = response.body;
+      let transferred = 0;
+      if (packedSize) {
+        body = body.pipeThrough(new TransformStream({
+          transform(chunk, stream) {
+            resetTimer();
+            transferred += chunk.length;
+            if (transferred > packedSize) throw new Error('压缩分片超过预期大小');
+            onProgress(transferred);
+            stream.enqueue(chunk);
+          },
+        })).pipeThrough(new DecompressionStream('gzip'));
+      }
+      const reader = body.getReader();
       let received = 0;
       while (true) {
         const {done, value} = await reader.read();
@@ -29,9 +42,11 @@ async function downloadPart(url, target, onProgress, signal) {
         if (received + value.length > target.length) throw new Error('分片超过预期大小');
         target.set(value, received);
         received += value.length;
-        onProgress(received);
+        if (!packedSize) onProgress(received);
       }
-      if (received !== target.length) throw new Error('分片下载不完整');
+      if (received !== target.length || (packedSize && transferred !== packedSize)) {
+        throw new Error('分片下载不完整');
+      }
       return;
     } catch (error) {
       signal.throwIfAborted();
@@ -50,7 +65,7 @@ async function downloadPart(url, target, onProgress, signal) {
 async function loadModelParts(url, onProgress) {
   const modelUrl = new URL(url, location.href);
   const directory = new URL('./', modelUrl);
-  manifestRequest ??= fetch(new URL('model-parts.json', directory), {
+  manifestRequest ??= fetch(new URL('model-parts-gzip.json', directory), {
     signal: AbortSignal.timeout(modelIdleTimeout),
   }).then(response => {
     if (!response.ok) throw new Error(`Model manifest request failed: ${response.status}`);
@@ -63,19 +78,24 @@ async function loadModelParts(url, onProgress) {
   const model = manifest[modelUrl.pathname.split('/').at(-1)];
   if (!model) throw new Error('No model parts listed for this room');
   const output = new Uint8Array(model.bytes);
+  const useGzip = typeof DecompressionStream === 'function';
+  const downloadBytes = useGzip
+    ? model.parts.reduce((total, [, size, , packedSize]) => total + (packedSize || size), 0)
+    : model.bytes;
   const transfer = new AbortController();
   const received = model.parts.map(() => 0);
   // Write each part straight into its slice of the assembled model.
   let offset = 0;
-  onProgress?.(0, model.bytes);
+  onProgress?.(0, downloadBytes);
   try {
     for (let i = 0; i < model.parts.length; i += 3) {
-      await Promise.all(model.parts.slice(i, i + 3).map(([name, size], index) => {
+      await Promise.all(model.parts.slice(i, i + 3).map(([name, size, packedName, packedSize], index) => {
         const target = new Uint8Array(output.buffer, offset, size);
         offset += size;
-        return downloadPart(new URL(name, directory), target, bytes => {
+        const packed = useGzip && packedName && packedSize;
+        return downloadPart(new URL(packed ? packedName : name, directory), target, packed ? packedSize : 0, bytes => {
           received[i + index] = bytes;
-          onProgress?.(received.reduce((total, value) => total + value, 0), model.bytes);
+          onProgress?.(received.reduce((total, value) => total + value, 0), downloadBytes);
         }, transfer.signal);
       }));
     }
@@ -97,6 +117,7 @@ export async function loadPreview(url, anisotropy = 1, surfaces = {}, onProgress
   const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
   const binary = 28 + jsonLength;
   const textures = new Map();
+  const bitmaps = new Map();
   function textureBinding(binding, colorSpace = T.NoColorSpace) {
     if (!binding) return null;
     const key = `${binding.index}:${colorSpace}:${binding.texCoord ?? 0}`;
@@ -115,7 +136,10 @@ export async function loadPreview(url, anisotropy = 1, surfaces = {}, onProgress
     const map = {
       texture,
       load() {
-        pending ??= createImageBitmap(new Blob([pixels], {type: mimeType}), {colorSpaceConversion: 'none'}).then(bitmap => {
+        if (!bitmaps.has(source)) {
+          bitmaps.set(source, createImageBitmap(new Blob([pixels], {type: mimeType}), {colorSpaceConversion: 'none'}));
+        }
+        pending ??= bitmaps.get(source).then(bitmap => {
           texture.image = bitmap;
           texture.needsUpdate = true;
         });

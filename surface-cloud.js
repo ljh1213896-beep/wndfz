@@ -80,23 +80,29 @@ const vertex = /* glsl */`
     float distanceFromCenter = length(q * vec3(.83, 1.35, .85));
     float lag = clamp(distanceFromCenter*.09 + seed*.12, 0.0, .42);
     float stage = clamp((sweep-lag)/(1.0-lag), 0.0, 1.0);
-    float wave = sin(stage*3.14159265);
+    float wave = stage > 0.0 && stage < 1.0 ? sin(stage*3.14159265) : 0.0;
     wave *= wave;
     float gathering = 1.0-smoothstep(lag*.76, .70+lag*.67, arrival);
     float scatter = max(wave, gathering) * cloudView;
 
-    float t = clock * .58;
-    vec3 current = vec3(sin(q.z*1.7+q.y*1.32+t), cos(q.x*1.26+q.z*1.74-t),
-      sin(q.y*2.45-q.x*1.7+t*.71));
-    vec3 radial = normalize(q*vec3(1.0,.68,1.0) + vec3(.002));
-    vec3 arc = cross(vec3(.25,1.0,-.16), radial);
-    vec3 stream = normalize(radial*.66 + arc*.81 + current*.39 + vec3(.05,.33,.02));
     float local = exp(-cursorDistance/cursorRadius) * disturbance * reach;
     vec3 fromBurst = anchor-burstOrigin;
-    float pulse = (1.0-smoothstep(.04,.74,length(fromBurst))) * impulse;
-    vec3 ring = normalize(fromBurst+current*.11+vec3(.0001));
+    float pulse = impulse > 0.0 ? (1.0-smoothstep(.04,.74,length(fromBurst))) * impulse : 0.0;
     float lift = smoothstep(.13,.42,seed);
-    vec3 drift = stream*scatter*(.045+lift*(.53+seed*.98)) + ring*pulse*.44;
+    float energy = max(scatter, pulse);
+    vec3 drift = vec3(0.0);
+    vec3 stream = vec3(0.0);
+    // A settled point has a circular sprite and does not need a trail direction.
+    if (energy > 0.0) {
+      float t = clock * .58;
+      vec3 current = vec3(sin(q.z*1.7+q.y*1.32+t), cos(q.x*1.26+q.z*1.74-t),
+        sin(q.y*2.45-q.x*1.7+t*.71));
+      vec3 radial = normalize(q*vec3(1.0,.68,1.0) + vec3(.002));
+      vec3 arc = cross(vec3(.25,1.0,-.16), radial);
+      stream = normalize(radial*.66 + arc*.81 + current*.39 + vec3(.05,.33,.02));
+      vec3 ring = normalize(fromBurst+current*.11+vec3(.0001));
+      drift = stream*scatter*(.045+lift*(.53+seed*.98)) + ring*pulse*.44;
+    }
     vec3 p = anchor + normalize(cameraPosition-anchor+vec3(.0001))*.003;
     p += drift * motion;
     eye = modelViewMatrix * vec4(p,1.0);
@@ -107,14 +113,16 @@ const vertex = /* glsl */`
     vec4 micro = projectionMatrix * vec4(mat3(viewMatrix)*driftInRoom,0.0);
     vec2 projectedDrift = micro.xy/max(.02,gl_Position.w)*viewport*.5;
     vec2 pixelNudge = grainOffset(projectedDrift,flutter,height) * motion;
-    vec2 brush = grainBrush(cursorPixels,sqrt(cursorRadius),cursorFlow);
-    gl_Position.xy += (pixelNudge + brush*local*motion)*2.0*gl_Position.w/viewport;
+    if (local > 0.0) pixelNudge += grainBrush(cursorPixels,sqrt(cursorRadius),cursorFlow)*local*motion;
+    gl_Position.xy += pixelNudge*2.0*gl_Position.w/viewport;
 
-    float energy = max(scatter, pulse);
-    vec3 direction = normalize(drift + stream*.009);
-    vec4 along = projectionMatrix * vec4(eye.xyz+mat3(viewMatrix)*direction*.10,1.0);
-    vec2 projected = (along.xy/max(.02,along.w)-gl_Position.xy/max(.02,gl_Position.w))*viewport;
-    vec2 heading = normalize(projected + vec2(.001));
+    vec2 heading = vec2(1.0, 0.0);
+    if (energy > 0.0) {
+      vec3 direction = normalize(drift + stream*.009);
+      vec4 along = projectionMatrix * vec4(eye.xyz+mat3(viewMatrix)*direction*.10,1.0);
+      vec2 projected = (along.xy/max(.02,along.w)-gl_Position.xy/max(.02,gl_Position.w))*viewport;
+      heading = normalize(projected + vec2(.001));
+    }
     float scale = clamp(height/760.0,.66,1.65);
     float core = (2.24+seed*1.02+contour*.47) * scale * clamp(inversesqrt(max(.45,-eye.z)*.37),.76,1.45);
     float filament = smoothstep(.58,1.0,seed);
@@ -163,16 +171,24 @@ const fragment = /* glsl */`
   void main() {
     if (opacity < .003) discard;
     vec2 xy = gl_PointCoord-.5;
-    float x = dot(xy, sprite.xy);
-    float y = dot(xy, vec2(-sprite.y,sprite.x));
     float stretch = sprite.z;
-    float head = stretch*.24;
-    float width = mix(.44,.112,stretch);
-    float disc = 1.0-smoothstep(width*.24,width,length(vec2(x-head,y)));
-    float tail = (1.0-smoothstep(width*.15,width*.73,abs(y))) *
-      smoothstep(-.48,head,x) * (1.0-smoothstep(head,head+.08,x)) * stretch*.68;
-    float halo = (1.0-smoothstep(.04,.43,length(vec2(x-head*.75,y))))*(.13+stretch*.04);
-    float intensity = (disc+tail+halo) * opacity;
+    float intensity;
+    if (stretch == 0.0) {
+      float radius = length(xy);
+      float disc = 1.0-smoothstep(.44*.24,.44,radius);
+      float halo = (1.0-smoothstep(.04,.43,radius))*.13;
+      intensity = (disc+halo)*opacity;
+    } else {
+      float x = dot(xy, sprite.xy);
+      float y = dot(xy, vec2(-sprite.y,sprite.x));
+      float head = stretch*.24;
+      float width = mix(.44,.112,stretch);
+      float disc = 1.0-smoothstep(width*.24,width,length(vec2(x-head,y)));
+      float tail = (1.0-smoothstep(width*.15,width*.73,abs(y))) *
+        smoothstep(-.48,head,x) * (1.0-smoothstep(head,head+.08,x)) * stretch*.68;
+      float halo = (1.0-smoothstep(.04,.43,length(vec2(x-head*.75,y))))*(.13+stretch*.04);
+      intensity = (disc+tail+halo) * opacity;
+    }
     if (hasRoomDepth && cloudView < .99 &&
         gl_FragCoord.z > texture2D(roomDepth,gl_FragCoord.xy/viewport).x+.000065) intensity *= cloudView;
     if (intensity < .004) discard;
