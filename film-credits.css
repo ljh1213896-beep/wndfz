@@ -1,0 +1,23 @@
+:root { color-scheme:dark; color:#f2e7d7; background:#000; font-family:"Microsoft YaHei",sans-serif; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; }
+main { min-height:100dvh; }
+#credits-window { height:100dvh; overflow:hidden; position:relative; text-align:center; }
+#credits-roll { padding:20vh 22px 36vh; max-width:900px; margin:auto; font:400 clamp(20px,3vw,37px)/1.75 "Songti SC","SimSun",serif; letter-spacing:.07em; }
+#credits-roll p { margin:0 0 12vh; }
+#credits-roll h1 { font:inherit; font-size:clamp(46px,8vw,96px); margin:8vh 0 8px; letter-spacing:.16em; }
+#credits-roll .credits-small { color:#c4aa88; font-size:clamp(13px,1.4vw,18px); margin:0 0 2.6vh; }
+#skip-credits { position:fixed; bottom:5%; right:5%; background:transparent; color:#bfb2a4; border:0; padding:10px; cursor:pointer; }
+#credits-end { display:grid; place-content:center; min-height:100dvh; padding:24px; text-align:center; }
+#credits-end h2 { font:500 clamp(40px,9vw,90px)/1.1 "Songti SC","SimSun",serif; margin:0 0 38px; letter-spacing:.14em; color:#e9c18d; }
+#credits-end nav { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+#credits-end a { border:1px solid #a68a66; padding:.72em 1.05em; color:#ebd1ab; text-decoration:none; border-radius:3px; }
+#credits-end a:hover { color:#100c09; background:#e9c18d; }
+:focus-visible { outline:2px solid #f5ce98; outline-offset:4px; }
+@media(prefers-reduced-motion:reduce) { #credits-window { height:auto; } #skip-credits { position:sticky; bottom:0; left:100%; background:#15120f; } }
+
+@media(prefers-reduced-motion:no-preference) {
+  #credits-window { mask-image:linear-gradient(transparent, #000 11%, #000 89%, transparent); }
+  #credits-roll { transform:translateY(100dvh); }
+}

@@ -1,0 +1,51 @@
+.viewer-header .scene-heading { display:grid; justify-items:center; gap:6px; pointer-events:none; }
+#memory-progress {
+  width:max-content; padding: 3px 10px;
+  border: 1px solid var(--edge); border-radius: 40px;
+  background: rgb(24 17 17 / .92); color: #efd5ad;
+  font: 500 .78rem/1.4 "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
+}
+#memory-progress[data-complete="true"] { color:#241811; background:#e9c28c; }
+#room-object-list button[data-collected="true"]::after { content:" ✓"; color:#cab089; }
+#room-object-list button[data-collected="true"][aria-pressed="true"]::after { color:#674725; }
+#continue-story:not(:disabled) { background:#e9c28c; color:#231710; border-color:#eed5a7; }
+#story-transition { background:#000; text-align:center; padding:24px; }
+#object-memory {
+  width:min(780px,calc(100% - 28px)); max-height:calc(100dvh - 28px);
+  padding:0; border:1px solid #c098645a; border-radius:4px;
+  color:#f4e6d0; background:#151214; overflow:auto;
+  box-shadow:0 25px 90px #000c;
+}
+#object-memory[open] { animation: memory-in .55s ease both; }
+#object-memory::backdrop { background:#08070add; }
+@keyframes memory-in { from {opacity:0; transform:translateY(9px)} to {opacity:1;transform:translateY(0)} }
+.object-memory-art {
+  height:clamp(145px,38dvh,360px);
+  background:linear-gradient(0deg,#151214 0%,transparent 57%),var(--memory-image) center 44% / cover;
+}
+#object-memory[data-object="crane"] { --memory-image:url("./plates/memory-flight.webp"); }
+#object-memory[data-object="tea"] { --memory-image:url("./plates/memory-tea.webp"); }
+#object-memory[data-object="lamp"] { --memory-image:url("./plates/memory-window.webp"); }
+#object-memory[data-object="fan"] .object-memory-art {
+  position:relative; overflow:hidden;
+  background:linear-gradient(0deg,#151214,transparent 60%), radial-gradient(ellipse at 50% 53%,#8d7952,#272c25 55%,#151214);
+}
+#object-memory[data-object="fan"] .object-memory-art::before {
+  content:""; position:absolute; inset:50% auto auto 50%; width:min(52%,34dvh);
+  aspect-ratio:1; border-radius:50%; border:1px solid #d8b58466;
+  background:repeating-conic-gradient(#ffe2a900 0 34deg,#e5bd80ab 73deg,#ffe2a900 120deg);
+  box-shadow:0 0 0 10px #d7b28512,0 0 0 19px #d7b28508;
+  transform:translate(-50%,-50%); animation:summer-air 7s linear infinite;
+}
+@keyframes summer-air { to {transform:translate(-50%,-50%) rotate(360deg)} }
+#object-memory section { padding:0 clamp(25px,7vw,68px) 32px; position:relative; }
+.object-memory-name { color:#d6ae7d; font-size:.85rem; letter-spacing:.18em; }
+#object-memory h2 { font:500 clamp(30px,5vw,58px)/1.2 "Songti SC","SimSun",serif; margin:.23em 0; }
+.object-memory-line { line-height:1.9; max-width:38em; margin-bottom:1.6em; }
+#object-memory button { background:#e9c28c; color:#231710; }
+@media (max-width:650px) { #room-tools { max-height:min(48dvh,calc(100% - 10px)); } }
+@media (prefers-reduced-motion:reduce) { #object-memory[open], #object-memory[data-object="fan"] .object-memory-art::before { animation:none; } }
+
+.film-route { background:#000; }
+.film-route #selection { display:none; }

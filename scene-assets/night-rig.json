@@ -1,0 +1,53 @@
+{
+  "rural": [{
+    "title": "农村版",
+    "eye": [4.25, 1.22, -3.50],
+    "target": [0.52, 1.34, -2.29],
+    "fov": 40,
+    "window": [-0.75, 1.64, 0.12],
+    "windowTarget": [-1.2, 0.8, -2.0],
+    "lamps": [
+      {"name": "前吊灯", "position": [-0.095, 1.887, -2.01], "target": [-0.22, 0.15, -1.95], "color": "#ffc684", "intensity": 36, "watts": 32, "angle": 1.31, "radius": 0.224, "glow": 5, "shadow": true},
+      {"name": "后吊灯", "position": [-3.365, 1.887, -2.01], "target": [-3.73, 0.18, -1.95], "color": "#ffcb90", "intensity": 27, "watts": 25, "angle": 1.26, "radius": 0.224, "glow": 4, "shadow": true},
+      {"name": "床头台灯", "position": [-0.612, 0.971, -3.639], "target": [-0.65, 0.59, -3.65], "color": "#ffd294", "intensity": 3.9, "watts": 3.0, "angle": 1.15, "radius": 0.062, "glow": 3}
+    ]
+  }],
+  "town": [
+    {
+      "title": "城镇版 · 场景一",
+      "side": -1,
+      "eye": [40.9, 1.43, 2.86],
+      "target": [38.46, 1.23, -0.51],
+      "fov": 49,
+      "window": [39.15, 2.16, -1.81],
+      "windowTarget": [39.74, 1.1, 1.45],
+      "lamps": [
+        {"name": "吊灯", "position": [39.27, 3.21, 0.78], "target": [39.20, 0.2, 0.61], "color": "#ffd39e", "intensity": 52, "watts": 55, "angle": 1.2, "radius": 0.21, "shadow": true},
+        {"name": "窗边台灯", "position": [37.366, 1.077, -0.944], "target": [37.85, 0.76, -0.72], "color": "#ffd2a5", "intensity": 3.3, "watts": 3.3, "angle": 1.04, "radius": 0.044, "shadow": true},
+        {"name": "落地灯", "position": [37.5, 1.51, -0.37], "target": [37.9, 0.22, -0.15], "color": "#ffbf7d", "intensity": 7.5, "watts": 7.5, "angle": 1.13, "radius": 0.085}
+      ]
+    },
+    {
+      "title": "城镇版 · 场景二",
+      "side": 1,
+      "eye": [56.69, 1.45, -1.15],
+      "target": [53.89, 1.18, 1.4],
+      "fov": 51,
+      "window": [54.89, 2.16, -1.81],
+      "windowTarget": [55.48, 1.1, 1.45],
+      "lamps": [
+        {"name": "吊灯", "position": [55.01, 3.21, 0.78], "target": [55.28, 0.21, 0.34], "color": "#ffd39e", "intensity": 48, "watts": 49, "angle": 1.2, "radius": 0.21, "shadow": true},
+        {"name": "床边落地灯", "position": [53.001, 1.049, 2.921], "target": [53.40, 0.40, 2.72], "color": "#ffbd79", "intensity": 7.0, "watts": 7.4, "angle": 1.11, "radius": 0.08, "shadow": true},
+        {"name": "电脑桌台灯", "position": [53.05, 1.032, -0.948], "target": [53.46, 0.69, -0.64], "color": "#ffd9ac", "intensity": 4.5, "watts": 4.1, "angle": 1.00, "radius": 0.05}
+      ]
+    }
+  ],
+  "surfaces": {
+    "town": {
+      "*24": {"color": "#fafbf9", "roughness": 0.06, "transmission": 0.98, "ior": 1.46, "thickness": 0.009},
+      "[Water_Pool_Light]": {"color": "#e9f5ef", "roughness": 0.085, "transmission": 0.94, "ior": 1.333, "thickness": 0.14},
+      "Material #19": {"color": "#eebc63", "roughness": 0.22, "metalness": 0.94},
+      "[Color_H15]1": {"roughness": 0.37, "metalness": 0.12}
+    }
+  }
+}
