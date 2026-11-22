@@ -123,7 +123,7 @@
     const retryPreview = document.querySelector('#retry-preview');
     retryPreview.addEventListener('click', () => location.reload());
     if (document.documentElement.classList.contains('show-viewer')) {
-      import('./scene-preview.js?v=film-2').catch(error => {
+      import('./scene-preview.js?v=download-1').catch(error => {
         document.querySelector('#preview-message').textContent = '预览程序加载失败。';
         retryPreview.hidden = false;
         console.error(error);

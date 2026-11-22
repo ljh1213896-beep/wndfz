@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {loadPreview} from './preview-glb.js';
+import {loadPreview} from './preview-glb.js?v=download-1';
 import {createContactShading, createPreviewLighting} from './preview-lighting.js';
 import {alignRoomPlants, createRoomScreens} from './room-screens.js?v=crt-signal-2';
 import {createRoomParticles} from './room-particles.js?v=office-3';
@@ -41,11 +41,21 @@ async function open() {
   renderer.toneMappingExposure = 1.14;
 
   const scene = new T.Scene();
-  message.textContent = town ? '正在加载城镇模型（约 197 MB）…' : '正在加载农村模型…';
+  const room = town ? '城镇' : '农村';
+  message.textContent = `正在连接${room}模型…`;
+  let lastPercent = -1;
+  function showDownloadProgress(bytes, total) {
+    const percent = Math.floor(bytes / total * 100);
+    if (percent === lastPercent) return;
+    lastPercent = percent;
+    message.textContent = percent === 100 ? '正在准备三维场景…'
+      : `正在下载${room}模型 ${percent}%（约 ${Math.round(total / 1_000_000)} MB）…`;
+  }
   const setup = loadSettings('night-rig');
   const [model, lightRoom, rig, bindings] = await Promise.all([
     setup.then(profile => loadPreview(
-      `./scene-assets/${kind}.glb`, Math.min(8, renderer.capabilities.getMaxAnisotropy()), profile.surfaces[kind]
+      `./scene-assets/${kind}.glb`, Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+      profile.surfaces[kind], showDownloadProgress
     )),
     createPreviewLighting(renderer, scene),
     setup,
@@ -602,8 +612,7 @@ async function open() {
 function failed(error) {
   viewer.dataset.ready = 'false';
   status.hidden = false;
-  const stage = message.textContent.replace(/^(正在)|…$/g, '');
-  message.textContent = stage + '失败。';
+  message.textContent = '暂时无法加载场景。';
   const detail = error instanceof Error ? error.message : String(error);
   if (detail) {
     const note = document.createElement('small');

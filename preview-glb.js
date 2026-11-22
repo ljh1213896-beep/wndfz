@@ -1,10 +1,58 @@
 import * as T from 'three';
 
 let manifestRequest;
-async function loadModelParts(url) {
+const modelIdleTimeout = 30_000;
+
+async function downloadPart(url, target, onProgress, signal) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    signal.throwIfAborted();
+    const request = new AbortController();
+    const requestSignal = AbortSignal.any([signal, request.signal]);
+    let timer;
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => request.abort(), modelIdleTimeout);
+    };
+    try {
+      resetTimer();
+      const response = await fetch(url, {
+        signal: requestSignal,
+        cache: attempt === 0 ? 'default' : 'reload',
+      });
+      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+      const reader = response.body.getReader();
+      let received = 0;
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        resetTimer();
+        if (received + value.length > target.length) throw new Error('分片超过预期大小');
+        target.set(value, received);
+        received += value.length;
+        onProgress(received);
+      }
+      if (received !== target.length) throw new Error('分片下载不完整');
+      return;
+    } catch (error) {
+      signal.throwIfAborted();
+      if (attempt === 1) {
+        const reason = request.signal.aborted ? '30 秒未收到新数据' : error.message;
+        throw new Error(`${url.pathname.split('/').at(-1)}：${reason}`, {cause: error});
+      }
+      onProgress(0);
+    } finally {
+      clearTimeout(timer);
+      request.abort();
+    }
+  }
+}
+
+async function loadModelParts(url, onProgress) {
   const modelUrl = new URL(url, location.href);
   const directory = new URL('./', modelUrl);
-  manifestRequest ??= fetch(new URL('model-parts.json', directory)).then(response => {
+  manifestRequest ??= fetch(new URL('model-parts.json', directory), {
+    signal: AbortSignal.timeout(modelIdleTimeout),
+  }).then(response => {
     if (!response.ok) throw new Error(`Model manifest request failed: ${response.status}`);
     return response.json();
   }).catch(error => {
@@ -15,28 +63,32 @@ async function loadModelParts(url) {
   const model = manifest[modelUrl.pathname.split('/').at(-1)];
   if (!model) throw new Error('No model parts listed for this room');
   const output = new Uint8Array(model.bytes);
-  // Bounded concurrency avoids retaining the entire download twice in memory.
+  const transfer = new AbortController();
+  const received = model.parts.map(() => 0);
+  // Write each part straight into its slice of the assembled model.
   let offset = 0;
-  for (let i = 0; i < model.parts.length; i += 3) {
-    const batch = await Promise.all(model.parts.slice(i, i + 3).map(async ([name, size]) => {
-      const response = await fetch(new URL(name, directory));
-      if (!response.ok) throw new Error(`Model part ${name}: HTTP ${response.status}`);
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (bytes.length !== size) throw new Error(`Incomplete model part: ${name}`);
-      return bytes;
-    }));
-    for (const bytes of batch) {
-      output.set(bytes, offset);
-      offset += bytes.length;
+  onProgress?.(0, model.bytes);
+  try {
+    for (let i = 0; i < model.parts.length; i += 3) {
+      await Promise.all(model.parts.slice(i, i + 3).map(([name, size], index) => {
+        const target = new Uint8Array(output.buffer, offset, size);
+        offset += size;
+        return downloadPart(new URL(name, directory), target, bytes => {
+          received[i + index] = bytes;
+          onProgress?.(received.reduce((total, value) => total + value, 0), model.bytes);
+        }, transfer.signal);
+      }));
     }
+  } finally {
+    transfer.abort();
   }
   if (offset !== output.length) throw new Error('Incomplete assembled model');
   return output.buffer;
 }
 
 // Reads the self-contained glTF 2.0 subset written by tools/export-preview.py.
-export async function loadPreview(url, anisotropy = 1, surfaces = {}) {
-  const bytes = await loadModelParts(url);
+export async function loadPreview(url, anisotropy = 1, surfaces = {}, onProgress) {
+  const bytes = await loadModelParts(url, onProgress);
   const header = new DataView(bytes);
   if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2) {
     throw new Error('Invalid glTF preview');
