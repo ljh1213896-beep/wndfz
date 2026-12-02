@@ -13,11 +13,11 @@
   padding:clamp(44px,10vh,112px) clamp(24px,8vw,135px);
   color:#f8edda;
   color-scheme:light;
-  background-color:#3a332c;
-  background-image:linear-gradient(90deg,#191613db 0%,#211a1299 38%,#241a1133 72%,#15161326),
-    linear-gradient(0deg,#201a16a8,transparent 56%),url("./scene-assets/town.jpg");
+  background-color:#101622;
+  background-image:linear-gradient(90deg,#100e14b5 0%,#100e144d 43%,transparent 72%),
+    linear-gradient(0deg,#05070b2b,transparent 60%),url("./scene-assets/ppt-looking-back.jpg");
   background-size:cover;
-  background-position:center,center,66% 45%;
+  background-position:center,center,56% 58%;
   background-repeat:no-repeat;
 }
 .cover-title {margin-bottom:clamp(34px,6.5vh,70px);text-shadow:0 2px 8px #22190e,0 0 28px #32281980;}
@@ -65,5 +65,14 @@
 @media(max-width:360px) {
   .scene-options {gap:11px;}
   .scene-card {padding-inline:10px;}
+}
+@media(max-width:600px) and (orientation:portrait) {
+  #selection {
+    justify-content:flex-start; padding-top:clamp(50px,16svh,150px);
+    background-image:linear-gradient(180deg,#101622 0%,#101622 42%,#101622ad 47%,#10162200 58%),
+      linear-gradient(0deg,#05070b48,transparent 30%),url("./scene-assets/ppt-looking-back.jpg");
+    background-size:cover,cover,auto 58%;
+    background-position:center,center,68% bottom;
+  }
 }
 @media(prefers-reduced-motion:reduce){.scene-card{transition:none;}}

@@ -36,8 +36,9 @@
   <button id="resume-ending-audio" type="button" hidden>播放《房子》</button>
 </main>
 <script type="module">
-  import {startCredits} from './film-credits.js?v=text-interlude-1';
+  import {startCredits} from './film-credits.js?v=experience-1';
   startCredits(document.querySelector('#film-ending'), {room:new URLSearchParams(location.search).get('room')});
 </script>
+<script type="module" data-scene-cursor="ending" src="./scene-cursor.js?v=2"></script>
 </body>
 </html>

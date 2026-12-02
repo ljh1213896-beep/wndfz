@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {chapterIntro} from './chapter-lines.js?v=paper-chapters-1';
-import {localChapter} from './local-chapters.js?v=route-audit-3';
+import {localChapter} from './local-chapters.js?v=native-seasons-1';
 import {illustratedChapter} from './illustrated-chapters.js?v=route-audit-2';
 import {RGBELoader} from './vendor/RGBELoader.js';
 import {marbleTray,flowerWindow} from './tabletop-chapters.js?v=wood-maze-1';
@@ -32,7 +32,9 @@ export function createChildhoodGames(dialog){
     const surface=dialog.querySelector('canvas');
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.025,100);
     const current=session={scene,abort:new AbortController(),onClose};
-    dialog.dataset.chapter=id;dialog.showModal();
+    dialog.dataset.chapter=id;
+    dialog.toggleAttribute('data-cursor-hidden',id==='crane');
+    dialog.showModal();
     const intro=chapterIntro(dialog,id,current.abort.signal);
     surface.tabIndex=-1;
     surface.focus({preventScroll:true});

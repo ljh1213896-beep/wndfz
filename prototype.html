@@ -1,4 +1,50 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const entryQuery=new URLSearchParams(location.search);if(entryQuery.has('review'))location.replace('./?scene=rural')</script><meta name="theme-color"  content="#090f12"><title>温暖的房子 · 粒子剧场</title><link rel="icon" href="data:,"><link rel="stylesheet" href="theatre.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body><script>if(new URLSearchParams(location.search).get("story")==="opening")document.body.classList.add("film-start");</script><main id="stage"><section id="film-opening" aria-label="开场独白" hidden><p id="opening-line" aria-live="polite"></p><button id="skip-opening" type="button">跳过独白</button></section><canvas id="world" aria-label="可用鼠标旋转和探索的三维粒子空间"></canvas><div id="mist"></div>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const entryQuery=new URLSearchParams(location.search);if(entryQuery.has('review'))location.replace('./?scene=rural')</script><meta name="theme-color"  content="#090f12"><title>温暖的房子 · 粒子剧场</title><link rel="icon" href="data:,"><link rel="stylesheet" href="theatre.css"><link rel="stylesheet" href="entry-preload.css?v=experience-1"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body><script>if(new URLSearchParams(location.search).get("story")==="opening")document.body.classList.add("film-start");</script><section id="entry-preload" aria-labelledby="entry-preload-title" hidden>
+  <div class="entry-cover">
+    <div class="entry-collage" aria-hidden="true"></div>
+    <div class="entry-preload-panel">
+      <p class="entry-eyebrow">长大以后，从屋外回望</p>
+      <h1 id="entry-preload-title"><span>温暖的</span><span>房子</span></h1>
+      <p class="entry-english" lang="en">A house we remember</p>
+      <p class="entry-description">面向童年创伤关怀的沉浸式交互空间</p>
+      <div class="entry-actions">
+        <button id="prepare-entry" class="mainbtn" type="button">加载</button>
+        <button id="enter-without-preload" class="sub" type="button" hidden>直接进入</button>
+        <progress aria-label="资源准备进度" hidden></progress>
+        <p id="entry-preload-status" role="status"></p>
+      </div>
+    </div>
+  </div>
+</section>
+<dialog id="experience-settings" aria-labelledby="experience-settings-title">
+  <h2 id="experience-settings-title">设置</h2>
+  <div class="experience-actions">
+    <button type="button" data-setting="resume" autofocus>继续体验</button>
+    <button type="button" data-setting="music">关闭音乐</button>
+    <button type="button" data-setting="fullscreen">退出全屏</button>
+    <button type="button" data-setting="home">退出到首页</button>
+    <button type="button" data-setting="exit">退出游戏</button>
+  </div>
+  <p role="status"></p>
+</dialog>
+<section id="experience-ended" hidden>
+  <h2>游戏已退出</h2>
+  <button type="button">返回首页</button>
+</section>
+<main id="stage"><section id="film-opening" aria-label="开场独白" hidden><p id="opening-line" aria-live="polite"></p><button id="skip-opening" type="button">跳过独白</button></section><canvas id="world" aria-label="可用鼠标旋转和探索的三维粒子空间"></canvas><div id="mist"></div>
 <header><div class="identity"><span class="window-mark"></span><span>温暖的房子 <small>THE WARM HOUSE</small></span></div><div class="tools"><button id="audio" title="声音">声音 · 开</button><button id="pause" title="暂停作品">暂停</button><button id="full" title="全屏展示">全屏</button></div></header>
 <div id="markers"></div><span id="target" hidden></span><aside id="catalog" aria-label="房间物件" hidden></aside><section id="caption" aria-live="polite"><div id="act"></div><h1></h1><p id="line"></p><div id="actions"></div></section>
-<footer><div id="chapters"></div><span id="hint">拖动旋转　·　滚轮靠近</span></footer><dialog><h2>暂停片刻</h2><p>房间会等你回来。</p><div id="settings"></div></dialog><noscript>请启用 JavaScript 以渲染三维粒子。</noscript></main><script type="module" src="theatre.js?v=dream-chapters-1"></script></body></html>
+<footer><div id="chapters"></div><span id="hint">拖动旋转　·　滚轮靠近</span></footer><dialog><h2>暂停片刻</h2><p>房间会等你回来。</p><div id="settings"></div></dialog><noscript>请启用 JavaScript 以渲染三维粒子。</noscript></main><script type="module">
+  const opening = new URLSearchParams(location.search).get('story') === 'opening';
+  if (opening && window === window.parent) import('./entry-preload.js?v=experience-2');
+  else import('./theatre.js?v=experience-1').then(() => {
+    if (opening && window !== window.parent) {
+      window.parent.dispatchEvent(new CustomEvent('warm-house-opening-ready', {detail:window}));
+    }
+  }).catch(error => {
+    if (opening && window !== window.parent) {
+      window.parent.dispatchEvent(new CustomEvent('warm-house-opening-error', {detail:window}));
+    }
+    console.error(error);
+  });
+</script><script type="module" data-scene-cursor="home" src="./scene-cursor.js?v=2"></script>
+</body></html>

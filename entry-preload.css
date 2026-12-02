@@ -1,0 +1,198 @@
+#entry-preload[hidden],
+#experience-ended[hidden] { display:none; }
+
+#entry-preload {
+  position:fixed;
+  z-index:30;
+  inset:0;
+  display:grid;
+  place-items:center;
+  overflow:auto;
+  background:#eae5e5;
+}
+
+.entry-cover {
+  position:relative;
+  isolation:isolate;
+  width:min(calc(100vw - 20px), calc((100dvh - 20px) * 16 / 9));
+  aspect-ratio:16 / 9;
+  container-type:inline-size;
+  background:#030303;
+  color:#f2e6ca;
+  box-shadow:0 2px 7px #33171331;
+}
+
+.entry-cover::before {
+  content:"";
+  position:absolute;
+  inset:3.35% 1.85%;
+  border:2px solid #aa2720;
+  pointer-events:none;
+}
+
+.entry-collage {
+  position:absolute;
+  inset:0;
+  background:url('./scene-assets/ppt-opening.jpg') center / 100% 100% no-repeat;
+  /* Keep the artwork above the red frame. Only the black outer margin is cropped. */
+  clip-path:polygon(94.6% 0,100% 0,100% 35.3%,98.15% 36.6%,95% 42%,95% 66.6%,98.15% 68.2%,100% 80%,100% 100%,35% 100%,32.7% 96.6%,31.5% 93%,34% 81%,36% 67%,35% 55%,40% 50%,39.5% 15%,75% 15%,89.5% 5%,89.55% 2.1%,93.4% 2.4%);
+}
+
+.entry-preload-panel {
+  position:absolute;
+  inset:12.2% auto auto 5.8%;
+  width:31%;
+}
+
+.entry-eyebrow {
+  width:max-content;
+  min-width:16.5cqw;
+  box-sizing:border-box;
+  margin:0 0 4.55cqw;
+  padding:.42cqw .9cqw;
+  text-align:center;
+  background:#aa2420;
+  font:700 clamp(11px,1.17cqw,22px)/1.2 "Microsoft YaHei",sans-serif;
+}
+
+#entry-preload h1 {
+  margin:0;
+  color:#f2e6ca;
+  font:500 8.2cqw/1.16 "Songti SC","SimSun",serif;
+}
+
+#entry-preload h1 span { display:block; white-space:nowrap; }
+#entry-preload h1 span:first-child { text-shadow:.39cqw .42cqw #b32925; }
+#entry-preload h1 span:last-child { font-size:1.45em; line-height:.98; letter-spacing:.04em; }
+
+.entry-english {
+  margin:2.65cqw 0 1.25cqw;
+  color:#efb75f;
+  font:italic 3.05cqw/1.15 "Palatino Linotype",Georgia,serif;
+  letter-spacing:-.05em;
+  white-space:nowrap;
+  transform:rotate(-3deg);
+  transform-origin:left;
+}
+
+.entry-description {
+  margin:0;
+  font:500 clamp(11px,1.58cqw,29px)/1.4 "Microsoft YaHei",sans-serif;
+  white-space:nowrap;
+}
+
+.entry-description::before {
+  content:"";
+  display:block;
+  width:4.5cqw;
+  height:1px;
+  margin:0 0 1.05cqw;
+  background:#c23127;
+}
+
+.entry-actions { margin-top:1.2cqw; }
+#entry-preload-status { margin:6px 0 0; color:#e3d0b8; font-size:clamp(11px,1.03cqw,15px); }
+#entry-preload-status:empty { display:none; }
+#entry-preload progress {
+  display:block;
+  width:min(100%,16rem);
+  height:4px;
+  margin:10px 0 0;
+  accent-color:#d2a878;
+}
+#entry-preload [hidden] { display:none; }
+#entry-preload button {
+  min-width:7.2cqw;
+  padding:.44cqw .84cqw;
+  margin-right:.45cqw;
+  border:1px solid #b54837;
+  border-radius:2px;
+  background:#91231e;
+  color:#fff0d5;
+  font-size:clamp(11px,1.12cqw,19px);
+}
+#entry-preload button:hover:not(:disabled) { background:#b33228; }
+#entry-preload button:disabled { cursor:default; opacity:.72; }
+#prepare-entry::after { content:" →"; margin-left:.4em; }
+
+#experience-frame, #experience-ended {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:25;
+  border:0;
+  background:#080606;
+}
+
+#experience-settings[open] {
+  display:block;
+  width:min(21rem, calc(100% - 40px));
+  padding:29px;
+  box-sizing:border-box;
+  color:#f3e6cd;
+  border:1px solid #946e4d;
+  border-radius:4px;
+  background:#201612;
+  box-shadow:0 24px 90px #0009;
+}
+
+#experience-settings::backdrop { background:#140b08b8; backdrop-filter:blur(3px); }
+#experience-settings h2, #experience-ended h2 {
+  margin:0 0 21px;
+  font:400 30px/1.15 "Songti SC","SimSun",serif;
+}
+.experience-actions { display:grid; gap:8px; }
+.experience-actions button, #experience-ended button {
+  min-height:40px;
+  padding:9px 15px;
+  border:1px solid #6c4e3f;
+  border-radius:3px;
+  background:#2b211b;
+  color:#f3e6cd;
+  text-align:left;
+}
+.experience-actions button:first-child { background:#68322b; border-color:#a85a4b; }
+.experience-actions button:hover, #experience-ended button:hover { background:#4a3026; }
+.experience-actions button:focus-visible, #experience-ended button:focus-visible,
+#entry-preload button:focus-visible { outline:2px solid #edbb75; outline-offset:3px; }
+#experience-settings [role="status"] { margin:12px 0 0; color:#ebbc93; }
+#experience-settings [role="status"]:empty { display:none; }
+#experience-ended { display:grid; place-content:center; justify-items:center; color:#f3e6cd; }
+
+@media (max-aspect-ratio:4/3) {
+  #entry-preload { background:#030303; }
+  .entry-cover {
+    display:grid;
+    align-content:center;
+    width:100%;
+    min-height:100%;
+    aspect-ratio:auto;
+    padding-block:24px;
+    box-sizing:border-box;
+    box-shadow:none;
+  }
+  .entry-cover::before { inset:14px; }
+  .entry-collage {
+    position:relative;
+    inset:auto;
+    width:calc(100% - 28px);
+    margin-inline:auto;
+    aspect-ratio:16 / 9;
+    background-size:100% auto;
+  }
+  .entry-preload-panel {
+    position:relative;
+    inset:auto;
+    width:auto;
+    margin:-1cqw 8% 16px;
+    z-index:1;
+  }
+  .entry-eyebrow { margin-bottom:14px; padding:5px 10px; }
+  #entry-preload h1 { font-size:11cqw; }
+  .entry-english { font-size:6cqw; margin:16px 0 10px; }
+  .entry-description { font-size:clamp(13px,3.1cqw,19px); }
+  .entry-description::before { margin-bottom:8px; }
+  .entry-actions { margin-top:14px; }
+  #entry-preload button { min-height:40px; padding:8px 14px; }
+}

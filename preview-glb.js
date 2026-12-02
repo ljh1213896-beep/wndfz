@@ -62,9 +62,7 @@ async function downloadPart(url, target, packedSize, onProgress, signal) {
   }
 }
 
-async function loadModelParts(url, onProgress) {
-  const modelUrl = new URL(url, location.href);
-  const directory = new URL('./', modelUrl);
+function readModelManifest(directory) {
   manifestRequest ??= fetch(new URL('model-parts-gzip.json', directory), {
     signal: AbortSignal.timeout(modelIdleTimeout),
   }).then(response => {
@@ -74,7 +72,23 @@ async function loadModelParts(url, onProgress) {
     manifestRequest = undefined;
     throw error;
   });
-  const manifest = await manifestRequest;
+  return manifestRequest;
+}
+
+export async function modelPreloadAssets() {
+  const directory = new URL('./scene-assets/', location.href);
+  const manifest = await readModelManifest(directory);
+  const useGzip = typeof DecompressionStream === 'function';
+  return Object.values(manifest).flatMap(model => model.parts.map(([name, bytes, packedName, packedBytes]) => {
+    const packed = useGzip && packedName && packedBytes;
+    return {path:'./scene-assets/' + (packed ? packedName : name), bytes:packed ? packedBytes : bytes};
+  }));
+}
+
+async function loadModelParts(url, onProgress) {
+  const modelUrl = new URL(url, location.href);
+  const directory = new URL('./', modelUrl);
+  const manifest = await readModelManifest(directory);
   const model = manifest[modelUrl.pathname.split('/').at(-1)];
   if (!model) throw new Error('No model parts listed for this room');
   const output = new Uint8Array(model.bytes);

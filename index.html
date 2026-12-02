@@ -7,7 +7,7 @@
   <title>温暖的房子</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./scene-preview.css?v=walking-dev-1">
-  <link rel="stylesheet" href="./childhood-games.css?v=valley-voyage-1">
+  <link rel="stylesheet" href="./childhood-games.css?v=boots-cursor-1">
   <link rel="stylesheet" href="./film-story.css?v=auto-ending-1">
   <link rel="stylesheet" href="./film-credits.css?v=text-interlude-1">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -22,7 +22,7 @@
       location.replace('./prototype.html?story=opening');
     }
   </script>
-  <link rel="stylesheet" href="./archive-selection.css?v=kraft-window-2">
+  <link rel="stylesheet" href="./archive-selection.css?v=ppt-looking-back-3">
 </head>
 <body>
   <main id="selection">
@@ -102,12 +102,13 @@
     const retryPreview = document.querySelector('#retry-preview');
     retryPreview.addEventListener('click', () => location.reload());
     if (document.documentElement.classList.contains('show-viewer')) {
-      import('./scene-preview.js?v=dec2-production-1').catch(error => {
+      import('./scene-preview.js?v=paper-boots-dream-1').catch(error => {
         document.querySelector('#preview-message').textContent = '预览程序加载失败。';
         retryPreview.hidden = false;
         console.error(error);
       });
     }
   </script>
+<script type="module" data-scene-cursor="rooms" src="./scene-cursor.js?v=2"></script>
 </body>
 </html>

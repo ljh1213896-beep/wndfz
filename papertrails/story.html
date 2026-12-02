@@ -23,7 +23,6 @@
     <meta name="twitter:image:alt" content="A traveller exploring Papertrails, a colorful pop-up paper world." />
     <link rel="icon" href="data:," />
     <style>html,body{cursor:auto;background:#1c130d;height:100%;margin:0;overflow:hidden}canvas#atlas{cursor:default;touch-action:none;outline:none;width:100%;height:100%;display:block;position:fixed;inset:0}#hint{text-align:center;letter-spacing:.14em;color:#fff0d6c7;text-shadow:0 1px 6px #140a008c;pointer-events:none;-webkit-user-select:none;user-select:none;opacity:0;font:500 13px/1 Georgia,Times New Roman,serif;transition:opacity 1.4s;position:fixed;bottom:4.5vh;left:0;right:0}#hint.on{opacity:1}
-    #atlas{filter:grayscale(1) contrast(1.12);transition:filter 850ms ease}
     .paper-compass{position:fixed;bottom:clamp(13px,5vh,44px);right:clamp(10px,3.5vw,42px);display:flex;gap:16px;align-items:center;width:min(94vw,380px);justify-content:flex-end;pointer-events:none;font-family:SimSun,'Songti SC',serif}
     .paper-fold{flex:none;width:76px;height:76px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;transform:rotate(-7deg);filter:drop-shadow(0 5px 4px #3026239e)}
     .paper-fold span{display:grid;place-items:center;width:100%;height:100%;font-weight:700;color:#745638;background:linear-gradient(135deg,#fff1d0 48%,#c8a67c 50%,#e4c6a1 53%);border:1px solid #b89b78}
@@ -34,16 +33,16 @@
     .paper-instruction p{margin:2px 0 0;line-height:1.45}
     .paper-bearing{position:fixed;top:0;left:0;width:34px;height:34px;padding:0;border:0;background:transparent;
       display:grid;place-items:center;cursor:pointer}
-    .paper-bearing::before{content:'';width:11px;height:11px;rotate:45deg;border-radius:2px;
-      border:2px solid #fff2be;background:#ffd68691;box-shadow:0 0 12px #ffc768}
+    .paper-bearing[hidden]{display:none}
     .paper-bearing:focus-visible{outline:2px solid #be9355;border-radius:50%}
     @media(max-width:650px){.paper-compass{gap:9px}.paper-fold{width:57px;height:57px}.paper-instruction{font-size:12px}}
     </style>
-    <script type="module" crossorigin src="./assets/house-paper-route.js?v=seasons-1"></script>
+    <script type="module" crossorigin src="./assets/house-paper-route.js?v=native-seasons-1"></script>
   </head>
   <body>
     <canvas id="atlas" tabindex="0"></canvas>
     <div id="hint">WASD 或点击行走 · Shift 奔跑 · Ctrl 慢行 · Tab 地图 · N 昼夜 · M 音乐 · V 视角</div>
 
-  </body>
+  <script type="module" data-scene-cursor="paper" src="../scene-cursor.js?v=2"></script>
+</body>
 </html>

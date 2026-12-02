@@ -1,6 +1,8 @@
 #childhood-game [hidden]{display:none!important}
+#childhood-game[data-cursor-hidden][open], #childhood-game[data-cursor-hidden][open] *{cursor:none!important}
 #childhood-game {position:fixed;inset:0;margin:0;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;background:#27383b;color:#fff2d3;overflow:hidden}
 #childhood-game canvas {display:block;width:100%;height:100%;touch-action:none}
+#childhood-game[data-chapter="boots"] canvas {cursor:crosshair}
 #childhood-game .local-chapter {position:absolute;inset:0;width:100%;height:100%;border:0;background:#242421}
 #childhood-game .local-chapter ~ canvas {visibility:hidden}
 #childhood-game .local-chapter ~ section {bottom:max(8px,1.2vh)}

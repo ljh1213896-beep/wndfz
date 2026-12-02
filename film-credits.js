@@ -1,3 +1,5 @@
+import {syncExperienceMusic} from './experience-settings.js';
+
 const fadeDuration = 2400;
 const interludeDuration = 10000;
 const creditsDuration = 24000;
@@ -12,6 +14,7 @@ export async function loadCredits(url) {
 }
 
 export function startCredits(root, {room, audio = new Audio('./房子.mp3')} = {}) {
+  syncExperienceMusic(audio);
   const reel = root.querySelector('#credits-roll');
   const windowFrame = root.querySelector('#credits-window');
   const skip = root.querySelector('#skip-credits');

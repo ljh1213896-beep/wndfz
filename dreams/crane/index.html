@@ -11,16 +11,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #o.p h1{display:none}
 
     html,body,canvas {cursor:none}
+    #c {touch-action:none}
     #flight-hint{position:fixed;top:clamp(12px,3.5vh,30px);left:50%;transform:translateX(-50%);max-width:90vw;margin:0;
       padding:.65rem 1.25rem;border-radius:2rem;background:#392319b8;color:#fff0d2;
       font:500 14px/1.5 system-ui,sans-serif;white-space:nowrap;pointer-events:none;text-align:center}
     .landing-fade{position:fixed;inset:0;background:#100e11;opacity:0;pointer-events:none;transition:opacity 950ms}
     body.landed .landing-fade{opacity:1}body.landed #flight-hint{opacity:0}
     </style><script type="importmap">{"imports":{"three":"../../vendor/three-0.170.0/three.module.min.js"}}</script></head><body><canvas id="c"></canvas>
-<p id="flight-hint" role="status">A / D 转向 · W / S 抬头低头 · Shift 加速</p><div class="landing-fade"></div>
+<p id="flight-hint" role="status">移动鼠标转向 · Shift 加速</p><div class="landing-fade"></div>
 <script type="module">
 import * as THREE from '../../vendor/three-0.170.0/three.module.min.js';
-import {createFlight} from './flight.js?v=over-back-2';
+import {createFlight} from './flight.js?v=free-look-1';
 const {Vector3:V3,Vector4:V4,Matrix4:M4,Quaternion:Qt}=THREE,HF=THREE.HalfFloatType;
 const Q=new URLSearchParams(location.search),HARN=Q.has('h'),cv=document.getElementById('c');
 const R=new THREE.WebGLRenderer({canvas:cv,powerPreference:'high-performance',depth:false,stencil:false,antialias:false});
@@ -643,9 +644,18 @@ const keys={};let mode=1,lock=0,fade=1;const DEMO=false,LOG=[];
       setTimeout(()=>{if(parent!==window)parent.postMessage({chapter:'crane',type:'landed'},location.origin);},1000);
     });
     const FP=chapterFlight.pose;
-    let inFlight=parent===window||HARN;
+    let inFlight=parent===window||HARN, paused=false;
+    let pointerX,pointerY;
+    const resetPointer=()=>{pointerX=pointerY=undefined;};
     addEventListener('message',event=>{
-      if(event.origin===location.origin&&event.source===parent&&event.data==='start-flight')inFlight=true;
+      if(event.origin!==location.origin||event.source!==parent||event.data!=='start-flight')return;
+      inFlight=true;
+      resetPointer();
+    });
+    addEventListener('warm-house-pause',event=>{
+      paused=event.detail;
+      resetPointer();
+      Object.keys(keys).forEach(key=>keys[key]=false);
     });
     // ---------- camera: authored shots (opening idle, ?demo trailer) ----------
 // each shot: [seconds, [[u, px,py,pz, tx,ty,tz, fov], ...]]
@@ -707,14 +717,34 @@ function start(){
       setInterval(()=>AU.birds(ac.currentTime+.1,ac.currentTime+1.1),1000);
     }
     const flightKeys=new Set(['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown','shift',' ','q','e','control']);
+    cv.addEventListener('pointermove',event=>{
+      if(!inFlight||paused||chapterFlight.landing)return;
+      if(document.pointerLockElement===cv)chapterFlight.look(event.movementX,event.movementY);
+      else if(pointerX!==undefined)chapterFlight.look(event.clientX-pointerX,event.clientY-pointerY);
+      pointerX=event.clientX;pointerY=event.clientY;
+    },{passive:true});
+    cv.addEventListener('pointerdown',event=>{
+      if(!inFlight||paused||chapterFlight.landing)return;
+      start();
+      pointerX=event.clientX;pointerY=event.clientY;
+      if(!HARN&&event.pointerType==='mouse'&&event.button===0&&!document.pointerLockElement){
+        cv.requestPointerLock?.()?.catch(()=>{});
+      }
+    });
+    cv.addEventListener('pointerleave',resetPointer);
+    cv.addEventListener('pointercancel',resetPointer);
+    document.addEventListener('pointerlockchange',resetPointer);
     addEventListener('keydown',event=>{
       const key=event.key.toLowerCase();
-      if(!flightKeys.has(key))return;
+      if(!inFlight||paused||!flightKeys.has(key))return;
       event.preventDefault();keys[key]=true;
       if(!event.repeat)start();
     });
     addEventListener('keyup',event=>{keys[event.key.toLowerCase()]=false;});
-    addEventListener('blur',()=>Object.keys(keys).forEach(key=>keys[key]=false));
+    addEventListener('blur',()=>{
+      resetPointer();
+      Object.keys(keys).forEach(key=>keys[key]=false);
+    });
     addEventListener('resize',resize);
     // ---------- loop ----------
 const lpos=new V3();let csp=0;
@@ -723,8 +753,17 @@ function step(dt){time+=dt;U.uT.value=time;birds(dt);camera(dt);chapterFlight.an
  if(AU||DEMO){const[p,pn]=fallProx(),sp=13+csp*.9;if(AU)AU.set(AU.ac.currentTime,sp,p,pn);if(DEMO)LOG.push([time,sp,p,pn])}
  render()}
 let last=0,ema=16,slow=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||.016);last=t;step(dt);
- ema+=(dt*1000-ema)*.08;if(ema>21&&ql>0&&!Q.has('q')){if(++slow>(ema>34?20:80)){ql--;slow=0;ema=16;resize()}}else slow=0}
+function loop(t){
+ requestAnimationFrame(loop);
+ const elapsed=last?t-last:1000/60;
+ last=t;
+ if(paused)return;
+ if(elapsed<250)ema+=(elapsed-ema)*.08;
+ if(ema>23&&ql>0&&!Q.has('q')){
+   if(++slow>(ema>34?16:45)){ql--;slow=0;ema=16;resize();}
+ }else slow=0;
+ step(Math.min(.05,elapsed/1000));
+}
 SI.S=S;SI.S2=S2;SI.F=FALLS;SI.cot=uCot.value;SI.I=ISL;SI.SH=SHT;SI.keys=keys;SI.FP=FP;SI.step=(dt,n=1)=>{for(let i=0;i<n;i++)step(dt)};SI.flight=chapterFlight;
 SI.info=()=>({calls:R.info.render.calls,tris:R.info.render.triangles,W,H,ql,time,mode,lock,blades:GR.P.length/4,leaves:LF.P.length/3,parts:PT.A.length/3,g:cam.position.toArray(),b:BD[0].p.toArray(),bv:BD[0].v.toArray()});
 SI.wav=async()=>{const sr=48000,oc=new OfflineAudioContext(2,sr*time|0,sr),a=mkAudio(oc);a.fade(0,2.5);for(const l of LOG)a.set(l[0],l[1],l[2],l[3]);a.birds(0,time);a.out(time-2.2,2.1);

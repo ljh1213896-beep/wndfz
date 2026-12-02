@@ -4,6 +4,7 @@ import {createPaperCrane, fanRotor, musicBox} from './memory-models.js?v=paper-f
 import {sampleCrane, sampleNote} from './memory-flow.js';
 import {addKeepsakes} from './room-keepsakes.js?v=valley-voyage-1';
 import {createRoomPlay} from './room-play.js?v=route-audit-2';
+import {syncExperienceMusic} from './experience-settings.js';
 
 const vector = (values, y = 0) => new T.Vector3(...values).add(new T.Vector3(0, y, 0));
 const paperColors = ['#ffc389'].map(color => new T.Color(color));
@@ -31,6 +32,7 @@ export function createRoomInteractions({toyModel,openChapter,followCrane,model, 
   const inputs = document.querySelector('#room-object-controls');
   const objectImage = document.querySelector('#room-object-image');
   const audio = new Audio('./房子.mp3');
+  syncExperienceMusic(audio);
   audio.preload = 'none';
   audio.volume = .75;
   audio.loop = true;

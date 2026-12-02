@@ -2,17 +2,18 @@ import {keepsakes} from './room-keepsakes.js?v=forest-visuals-1';
 import {addRuralWall} from './rural-wall.js?v=rural-wall-hdri-1';
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {loadPreview} from './preview-glb.js?v=dec2-production-1';
+import {loadPreview} from './preview-glb.js?v=production-preload-1';
 import {createContactShading, createPreviewLighting} from './preview-lighting.js?v=rural-wall-hdri-1';
 import {alignRoomPlants, createRoomScreens} from './room-screens.js?v=route-audit-1';
 import {createRoomParticles} from './room-particles.js?v=rural-wall-hdri-1';
-import {createChildhoodGames} from './childhood-games.js?v=route-audit-3';
+import {createChildhoodGames} from './childhood-games.js?v=native-seasons-1';
 import {loadToy} from './pocket-toy.js?v=meadow-2';
 import {createMemoryFlow} from './memory-flow.js';
-import {createRoomInteractions} from './room-interactions.js?v=route-audit-2';
+import {createRoomInteractions} from './room-interactions.js?v=experience-1';
 import {createRoomGuide} from './room-guide.js?v=walking-dev-1';
 import {createRoomRain} from './room-rain.js?v=rain-track-1';
-import {loadCredits, startCredits} from './film-credits.js?v=text-interlude-1';
+import {loadCredits, startCredits} from './film-credits.js?v=experience-1';
+import {experienceCommand} from './experience-settings.js';
 
 const query = new URLSearchParams(location.search);
 const kind = query.get('scene');
@@ -226,8 +227,9 @@ async function open() {
     });
   }
 
+  let settingsOpen = false;
   function schedule() {
-    if (!request && viewer.dataset.ready === 'true' && !document.hidden && !renderedView.open && !chapters.open) {
+    if (!request && viewer.dataset.ready === 'true' && !document.hidden && !settingsOpen && !renderedView.open && !chapters.open) {
       request = requestAnimationFrame(frame);
     }
   }
@@ -239,7 +241,7 @@ async function open() {
 
   function frame(ms) {
     request = 0;
-    if (viewer.dataset.ready !== 'true' || document.hidden || renderedView.open || chapters.open) {
+    if (viewer.dataset.ready !== 'true' || document.hidden || settingsOpen || renderedView.open || chapters.open) {
       lastTime = 0;
       return;
     }
@@ -635,7 +637,9 @@ async function open() {
   function aimAt(point) {
     camera.updateMatrixWorld();
     raycaster.setFromCamera(point, camera);
-    return actions.targetAt(raycaster.ray, camera.position);
+    const item = actions.targetAt(raycaster.ray, camera.position);
+    canvas.dataset.cursorObject = actions.permits(item) ? item.id : '';
+    return item;
   }
   document.addEventListener('pointerlockerror', () => updateLookHint(true));
   document.addEventListener('pointerlockchange', () => {
@@ -753,6 +757,14 @@ async function open() {
   });
   window.addEventListener('keyup', event => keys.delete(event.code));
   window.addEventListener('blur', () => { exitLook(); clearNavigation(); });
+  window.addEventListener('warm-house-pause', event => {
+    settingsOpen = event.detail;
+    lastTime = 0;
+    if (settingsOpen) {
+      exitLook();
+      clearNavigation();
+    } else invalidate();
+  });
 
   const renderedImage = document.querySelector('#render-image');
   document.querySelector('#open-render').addEventListener('click', () => {
@@ -774,6 +786,7 @@ async function open() {
   if (document.fullscreenEnabled) {
     expand.hidden = false;
     expand.addEventListener('click', async () => {
+      if (experienceCommand('fullscreen')) return;
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     });

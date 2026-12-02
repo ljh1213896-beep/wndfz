@@ -8,8 +8,8 @@ const originals = {
   crane: {url:'./dreams/crane/',label:'纸鹤飞越云海，降落在屋前'},
   flowers: {url:'./dreams/flowers/',label:'拖动视线，看一阵风经过红花',done:'回到窗台'},
   comics: {url:'./dreams/comics/',label:'翻开封面，看看纸鹤飞去了哪里',done:'合上漫画书'},
-  dream: {url:'./dreams/dream/',label:'跟着金色蝴蝶沿土路向前走 · W 或 ↑ · 触屏按住前行'},
-  paper: {url:'./papertrails/story.html?hint=0&mute=1&v=seasons-1',label:'沿折痕穿过四季，走进亮灯的房子'},
+  dream: {url:'./dreams/dream/',label:'移动鼠标转头 · W 或 ↑ 跟着金色蝴蝶 · 触屏按住前行'},
+  paper: {url:'./papertrails/story.html?hint=0&mute=1&v=native-seasons-1',label:'沿折痕穿过四季，走进亮灯的房子'},
   nightlight: {url:'./firefly-jar/house.html?webgl&autostart&house-story', label:'走近萤火，捉进玻璃罐'},
   toy: {url:'./threejs/water-ring-toss-game/story.html', goal:2, label:'按左右气泵或 Q / E，让彩环从针尖落下', done:'把掌机放回桌上'},
 };

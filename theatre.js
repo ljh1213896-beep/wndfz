@@ -2,6 +2,7 @@ import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 import {makeCloud} from './sculpture.js?v=dream-chapters-1';
+import {experienceCommand} from './experience-settings.js';
 
 const route = new URLSearchParams(location.search);
 const opening = route.get('story') === 'opening';
@@ -117,14 +118,15 @@ function settings(){
  q('#settings').innerHTML=$btn('resume','继续观看',true)+$btn('motion',soft?'轻动效 · 开':'轻动效 · 关')+$btn('mute',quiet?'声音 · 关':'声音 · 开')+$btn('exit','退出体验');
 }
 function pause(){
+ if(experienceCommand('settings'))return;
  if(paused)return;paused=true;walk?.pause();controls.enabled=false;settings();dialog.showModal();
 }
 function resume(){
  if(!paused)return;paused=false;walk?.resume();dialog.close();last=performance.now();controls.enabled=!inRoom()&&!tween;
 }
 function mute(){quiet=!quiet;walk?.mute(quiet);q('#audio').textContent=quiet?'声音 · 关':'声音 · 开';if(paused)settings()}
-q('#audio').onclick=mute;q('#pause').onclick=pause;dialog.addEventListener('cancel',e=>{e.preventDefault();resume()});
-q('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen()}catch{q('#hint').textContent='可使用浏览器的全屏显示功能'}};
+q('#audio').onclick=()=>{if(!experienceCommand('music'))mute()};q('#pause').onclick=pause;dialog.addEventListener('cancel',e=>{e.preventDefault();resume()});
+q('#full').onclick=async()=>{if(experienceCommand('fullscreen'))return;try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen()}catch{q('#hint').textContent='可使用浏览器的全屏显示功能'}};
 document.addEventListener('fullscreenchange',()=>q('#full').textContent=document.fullscreenElement?'退出全屏':'全屏');
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');if(!b||e.detail>1)return;
@@ -195,7 +197,9 @@ function draw(dt){
  for(const {b,object,local} of pins){const [x,y,z]=project(object,local);b.style.left=x+'%';b.style.top=y+'%';b.hidden=x<2||x>98||y<5||y>93||Math.abs(z)>1}
  gpu.render(scene,camera);
 }
-function tick(now){const dt=Math.min(.45,(now-last)/1000);last=now;if(!paused)draw(dt);requestAnimationFrame(tick)}
+let settingsOpen=false;
+window.addEventListener('warm-house-pause',event=>{settingsOpen=event.detail;controls.enabled=!settingsOpen&&!paused&&!inRoom()&&!tween});
+function tick(now){const dt=Math.min(.45,(now-last)/1000);last=now;if(!paused&&!settingsOpen)draw(dt);requestAnimationFrame(tick)}
 const first = route.has('review') ? 'room'
  : opening ? 'desk'
  : storyRoom && route.get('story') === 'return' ? 'reality' : 'entry';
