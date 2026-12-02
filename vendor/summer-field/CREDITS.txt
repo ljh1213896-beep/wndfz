@@ -1,0 +1,29 @@
+Summer Field assets bundled from StarKnightt/firefly-jar, revision 1ab1037436ced186beeabc00bd6651f59001b96a.
+https://github.com/StarKnightt/firefly-jar/blob/1ab1037436ced186beeabc00bd6651f59001b96a/CREDITS.md
+Poly Haven (CC0): Leafy Grass, Jolcham Oak Bark 01, Wood Planks Grey, Roof Slates 02, Weathered Planks, Old Tyre.
+https://polyhaven.com/license
+Oak leaf spray: Daniel Greenheck, EZ-Tree (MIT); https://github.com/dgreenheck/ez-tree
+Generic hand meshes: WebXR Input Profiles assets (MIT); https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets/profiles/generic-hand
+
+MIT License
+
+Copyright (c) 2024 Daniel Greenheck
+Copyright (c) 2019 Amazon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

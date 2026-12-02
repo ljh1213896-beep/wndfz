@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歌之森林 · 温暖的房子</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./forest.css?v=utanomori-visuals-1">
+<body>
+<canvas id="world" aria-label="小王子与歌之森林"></canvas>
+<header>
+  <h1>歌之森林</h1>
+  <p id="score" aria-label="旋律进度"></p>
+</header>
+<main>
+  <p id="narration" role="status" aria-live="polite">正在走进森林…</p>
+  <button id="interact" type="button" hidden>交谈</button>
+  <section id="melody" aria-label="合奏" hidden>
+    <button id="listen" type="button">再听一遍</button>
+    <div id="keys">
+      <button type="button" data-key="0" aria-label="第一音" style="--accent:#f45a63">1</button>
+      <button type="button" data-key="1" aria-label="第二音" style="--accent:#fac25d">2</button>
+      <button type="button" data-key="2" aria-label="第三音" style="--accent:#4cd2b3">3</button>
+      <button type="button" data-key="3" aria-label="第四音" style="--accent:#638eff">4</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="./forest.js?v=utanomori-npc-2"></script>
+</body>
+</html>

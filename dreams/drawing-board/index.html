@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>磁性画板 · 温暖的房子</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="./board.css">
+</head><body>
+<main>
+  <header><h1>画出你心中的温暖的房子</h1><p>先画一个轮廓，也可以从一扇亮着的窗开始。</p></header>
+  <div class="board">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="screen"><canvas id="paper" width="1024" height="630" aria-label="彩铅画板"></canvas></div>
+    <div class="tray">
+      <div id="colours" class="colours" role="group" aria-label="彩铅颜色"></div>
+      <fieldset><legend>粗细</legend>
+        <button type="button" data-width="2.2">细</button><button type="button" data-width="5.1">中</button><button type="button" data-width="10">粗</button>
+      </fieldset>
+      <div class="actions"><button type="button" id="undo" disabled>撤销</button><button type="button" id="send" disabled>提交画作</button></div>
+    </div>
+  </div>
+  <p class="guide" id="feedback" role="status">按住拖动，像用彩铅一样画。</p>
+</main><script type="module" src="./board.js"></script>
+</body></html>

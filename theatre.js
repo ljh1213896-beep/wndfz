@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from './vendor/OrbitControls.js';
-import {createWalk} from './walk.js';
-import {makeCloud} from './sculpture.js?v=film-1';
+
+import {makeCloud} from './sculpture.js?v=dream-chapters-1';
 
 const route = new URLSearchParams(location.search);
 const opening = route.get('story') === 'opening';
@@ -51,7 +51,7 @@ let act='entry',paused=false,quiet=false,soft=matchMedia('(prefers-reduced-motio
 const pins=[];
 let walk=null;
 let openingTimers=[];
-function inRoom(){return ['entry','room','choice','breaking'].includes(act)}
+function inRoom(){return ['room','choice','breaking'].includes(act)}
 function feedback(name,line){q('h1').textContent=name;q('#line').textContent=line}
 function size(){
  const w=stage.clientWidth,h=stage.clientHeight,a=w/h;
@@ -93,7 +93,8 @@ function ui(){
  q('#hint').textContent='拖动旋转　·　滚轮靠近';
  const tag=n<0?'INTERACTIVE PARTICLE THEATRE':'ACT '+['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'][n]+'　/　'+chapters[n];
  if(act==='entry')showCaption('交互点云剧场','温暖的房子','有些房子，离开以后，窗里的灯还亮着。', $btn('start','进入作品',true)+$btn('visit','直接进屋')+$btn('settings','观看设置'));
- if(act==='desk'||act==='touch'){showCaption(tag,'夜深了','办公桌上，落着一只熟悉的旧熊。',act==='desk'?$btn('touch','轻触旧熊',true):'');if(act==='desk')makePin(null,bearAnchor(),'轻触旧熊','touch')}
+ if(act==='desk'){showCaption(tag,'夜深了','办公桌上，落着一只熟悉的旧熊。',$btn('touch','轻触旧熊',true));makePin(null,bearAnchor(),'轻触旧熊','touch')}
+ if(act==='touch')showCaption(tag,'夜深了','','');
  if(act==='room'){showCaption(tag,'屋里有人等你','WASD 或点击地面行走，拖动环顾，点击家具互动。',$btn('catalog','寻找物件')+$btn('continue','继续故事',true));q('#hint').textContent='WASD 移动　·　鼠标环顾'}
  if(act==='choice')showCaption(tag,'房间将慢慢暗下来','接下来会出现记忆消散的画面。你可以选择观看强度。',$btn('normal',soft?'继续（轻动效）':'标准观看',true)+(!soft?$btn('soft','轻动效'):'')+$btn('skip','跳过'));
  if(act==='breaking')showCaption(tag,'渐渐失去回应','家具先静下来，接着是墙壁，最后是屋檐。',$btn('skip','跳过余下片段'));
@@ -102,10 +103,11 @@ function ui(){
  if(act==='gather')showCaption(tag,'窗光正在聚回','一格，又一格。','');
  if(act==='end')showCaption(tag,'留一格光','愿每一个孩子，都有一座温暖的房子。',$btn('replay','再体验一次',true)+$btn('exit','回到待机'));
 }
-function enter(next,snap=false){
+async function enter(next,snap=false){
+ if(next==='room'){location.assign(storyRoom?'./?scene='+storyRoom+'&story=room':'./?story=rooms');return}
  const previous=act;act=next;elapsed=0;
- if(inRoom()&&!walk){walk=createWalk({canvas,stage,renderer:gpu,enabled:()=>act==='room'&&!paused,feedback});gpu.shadowMap.enabled=true;gpu.shadowMap.type=T.PCFShadowMap;stage.dataset.objects=walk.count}
- if(next==='room'||next==='entry'){walk.reset();document.querySelector('#review select')?.onchange()}
+ if(inRoom()&&!walk){const {createWalk}=await import('./walk.js');walk=createWalk({canvas,stage,renderer:gpu,enabled:()=>act==='room'&&!paused,feedback});gpu.shadowMap.enabled=true;gpu.shadowMap.type=T.PCFShadowMap;stage.dataset.objects=walk.count}
+ if(next==='room'){walk.reset();document.querySelector('#review select')?.onchange()}
  if(next==='room')walk?.deskView(false);
  if(previous==='room'&&next!=='room')walk?.leave();
  if(!((previous==='desk'&&next==='touch')||(previous==='room'&&next==='choice')||(previous==='choice'&&next==='breaking')||(['invite','gather'].includes(previous)&&['gather','end'].includes(next))))setView(snap);
@@ -164,9 +166,11 @@ canvas.addEventListener('click',e=>{
 stage.addEventListener('pointerleave',()=>{pointerInside=false});
 function draw(dt){
  if(act==='handoff'||!openingSlate.hidden)return;
+ const dissolveSeconds=soft ? 1.05 : 2.03;
+ const deskHoldSeconds=soft ? .95 : 1.2;
  if(!paused){
  clock+=dt;elapsed+=dt;if(tween){tween.t+=dt;moveCamera(Math.min(1,tween.t/.95))}else if(controls.enabled)controls.update();
- if(act==='touch'&&elapsed>(soft ? 1.1 : 2.25)){
+ if(act==='touch'&&elapsed>=dissolveSeconds+deskHoldSeconds){
    if(opening){
      act='handoff';
      location.assign(storyRoom ? './?scene='+storyRoom+'&story=room' : './?story=rooms');
@@ -186,7 +190,7 @@ function draw(dt){
  const desk=['desk','touch','reality'].includes(act),gather=act==='gather';
  cloud.render({desk,dt,crop:nearEnd?[.204,.16,.27,.47]:null,params:{
  clock,soft:+soft,office:+desk,spread:gather?1-Math.min(1,elapsed/4.3):0,ending:+nearEnd,lit:act==='invite'?0:gather?Math.min(1,elapsed/4):1,
- zoom:Math.min(2.3,Math.sqrt(8.65/viewHeight)*camera.zoom),sizePx:screenScale*1.14,focus:act==='touch'?10:0,action:99,curtain:0,flight:0,channel:0,wake:pointerGain,mouse:pointerNdc,viewport,cursorFlow,bearDissolve:act==='touch'?Math.min(1,elapsed/(soft?1.05:2.03)):0}});
+ zoom:Math.min(2.3,Math.sqrt(8.65/viewHeight)*camera.zoom),sizePx:screenScale*1.14,focus:act==='touch'?10:0,action:99,curtain:0,flight:0,channel:0,wake:pointerGain,mouse:pointerNdc,viewport,cursorFlow,bearDissolve:act==='touch'?Math.min(1,elapsed/dissolveSeconds):0}});
  scene.updateMatrixWorld();camera.updateMatrixWorld();
  for(const {b,object,local} of pins){const [x,y,z]=project(object,local);b.style.left=x+'%';b.style.top=y+'%';b.hidden=x<2||x>98||y<5||y>93||Math.abs(z)>1}
  gpu.render(scene,camera);

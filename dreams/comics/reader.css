@@ -1,0 +1,10 @@
+[hidden]{display:none!important}
+.comic-load{position:fixed;z-index:2;top:15px;right:100px}
+.comic-load label,.comic-reader nav button{display:inline-block;padding:7px 12px;background:#f4e6c4;color:#493720;border:1px solid #9c7c54;border-radius:6px;font:14px/1.45 system-ui;cursor:pointer}
+.comic-reader{position:fixed;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;padding:54px 15px 16px;gap:10px;background:radial-gradient(ellipse at 50% 25%,#73624d,#332b24);color:#f9ead3}
+.comic-cover{display:grid;justify-items:center;align-items:center;width:min(96vw,910px);min-height:0;perspective:1000px}
+#comic-page{max-height:100%;max-width:100%;height:auto;width:auto;border:7px solid #eadbc2;box-shadow:0 8px 26px #19130ed9,5px 5px 0 #a08869;object-fit:contain;transform-origin:left center}
+.comic-reader nav{display:flex;align-items:center;gap:14px}
+.comic-reader nav button{position:static}
+.comic-reader nav button:disabled{opacity:.5;cursor:default}
+.reading-local #comic-next-book{display:none}

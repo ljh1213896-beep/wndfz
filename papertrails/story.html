@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>东南西北 · 纸村</title>
+    <meta name="description" content="Explore an endless paper world. Wander through handcrafted villages, forests, and winding trails in Papertrails." />
+    <link rel="canonical" href="https://xikhar.github.io/papertrails/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Papertrails" />
+    <meta property="og:title" content="Papertrails" />
+    <meta property="og:description" content="Explore an endless paper world. Wander through handcrafted villages, forests, and winding trails." />
+    <meta property="og:url" content="https://xikhar.github.io/papertrails/" />
+    <meta property="og:image" content="https://xikhar.github.io/papertrails/social-card.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A traveller exploring Papertrails, a colorful pop-up paper world." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Papertrails" />
+    <meta name="twitter:description" content="Explore an endless paper world. Wander through handcrafted villages, forests, and winding trails." />
+    <meta name="twitter:image" content="https://xikhar.github.io/papertrails/social-card.jpg" />
+    <meta name="twitter:image:alt" content="A traveller exploring Papertrails, a colorful pop-up paper world." />
+    <link rel="icon" href="data:," />
+    <style>html,body{cursor:auto;background:#1c130d;height:100%;margin:0;overflow:hidden}canvas#atlas{cursor:default;touch-action:none;outline:none;width:100%;height:100%;display:block;position:fixed;inset:0}#hint{text-align:center;letter-spacing:.14em;color:#fff0d6c7;text-shadow:0 1px 6px #140a008c;pointer-events:none;-webkit-user-select:none;user-select:none;opacity:0;font:500 13px/1 Georgia,Times New Roman,serif;transition:opacity 1.4s;position:fixed;bottom:4.5vh;left:0;right:0}#hint.on{opacity:1}
+    #atlas{filter:grayscale(1) contrast(1.12);transition:filter 850ms ease}
+    .paper-compass{position:fixed;bottom:clamp(13px,5vh,44px);right:clamp(10px,3.5vw,42px);display:flex;gap:16px;align-items:center;width:min(94vw,380px);justify-content:flex-end;pointer-events:none;font-family:SimSun,'Songti SC',serif}
+    .paper-fold{flex:none;width:76px;height:76px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;transform:rotate(-7deg);filter:drop-shadow(0 5px 4px #3026239e)}
+    .paper-fold span{display:grid;place-items:center;width:100%;height:100%;font-weight:700;color:#745638;background:linear-gradient(135deg,#fff1d0 48%,#c8a67c 50%,#e4c6a1 53%);border:1px solid #b89b78}
+    .paper-fold span:nth-child(even){background:linear-gradient(225deg,#fff3d8 46%,#c8a67c 50%,#ecd0aa 53%)}
+    .paper-fold span.active{background:linear-gradient(135deg,#ffecb6 45%,#ddb366 51%,#e0b46a);color:#804227}
+    .paper-instruction{max-width:218px;padding:9px 12px;border-radius:8px;background:#372921de;color:#ffedd1;box-shadow:0 3px 15px #30242342;font-size:14px}
+    .paper-instruction b{letter-spacing:.10em}
+    .paper-instruction p{margin:2px 0 0;line-height:1.45}
+    .paper-bearing{position:fixed;top:0;left:0;width:34px;height:34px;padding:0;border:0;background:transparent;
+      display:grid;place-items:center;cursor:pointer}
+    .paper-bearing::before{content:'';width:11px;height:11px;rotate:45deg;border-radius:2px;
+      border:2px solid #fff2be;background:#ffd68691;box-shadow:0 0 12px #ffc768}
+    .paper-bearing:focus-visible{outline:2px solid #be9355;border-radius:50%}
+    @media(max-width:650px){.paper-compass{gap:9px}.paper-fold{width:57px;height:57px}.paper-instruction{font-size:12px}}
+    </style>
+    <script type="module" crossorigin src="./assets/house-paper-route.js?v=seasons-1"></script>
+  </head>
+  <body>
+    <canvas id="atlas" tabindex="0"></canvas>
+    <div id="hint">WASD 或点击行走 · Shift 奔跑 · Ctrl 慢行 · Tab 地图 · N 昼夜 · M 音乐 · V 视角</div>
+
+  </body>
+</html>

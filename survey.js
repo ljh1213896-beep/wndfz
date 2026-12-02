@@ -119,7 +119,7 @@ export function alignRoom({scene,floor,objects,blockers}){
  for(const [file,x,y,w,h] of [['wall-print',467,173,.45,.68],['old-print',497,187,.27,.51]]){
  const m=new T.Mesh(new T.PlaneGeometry(w,h),finish(file));m.position.copy(atDepth(x,y,9.85));m.userData.survey=30;walls.add(m)}
  const background=scene.children.find(m=>m.isMesh&&m.geometry.type==='PlaneGeometry'&&m.material.map&&!m.material.transparent);
- if(background){background.material.map=new T.TextureLoader().load('plates/window-view.jpg');background.material.map.colorSpace=T.SRGBColorSpace;background.position.copy(wg.localToWorld(V(0,1.40,-1.55)));background.rotation.y=wg.rotation.y;background.scale.set((line.length()+4)/6.1,4.5/4.7,1);background.userData.windowFrame=wg.matrixWorld.clone().invert();background.userData.survey=29}
+ if(background){background.material.map=new T.TextureLoader().load('./scene-assets/snow-yard.jpg');background.material.map.colorSpace=T.SRGBColorSpace;background.position.copy(wg.localToWorld(V(0,1.40,-1.55)));background.rotation.y=wg.rotation.y;background.scale.set((line.length()+4)/6.1,4.5/4.7,1);background.userData.windowFrame=wg.matrixWorld.clone().invert();background.userData.survey=29}
  // Drop obsolete baked contact cards at the old coordinates.
  for(const m of [...scene.children])if(m.isMesh&&m.material.transparent&&m.rotation.x< -1.5)scene.remove(m);
  const foot=map.get('阁楼木梯').g.position;

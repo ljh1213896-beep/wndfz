@@ -117,7 +117,6 @@ export async function loadPreview(url, anisotropy = 1, surfaces = {}, onProgress
   const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
   const binary = 28 + jsonLength;
   const textures = new Map();
-  const bitmaps = new Map();
   function textureBinding(binding, colorSpace = T.NoColorSpace) {
     if (!binding) return null;
     const key = `${binding.index}:${colorSpace}:${binding.texCoord ?? 0}`;
@@ -136,10 +135,7 @@ export async function loadPreview(url, anisotropy = 1, surfaces = {}, onProgress
     const map = {
       texture,
       load() {
-        if (!bitmaps.has(source)) {
-          bitmaps.set(source, createImageBitmap(new Blob([pixels], {type: mimeType}), {colorSpaceConversion: 'none'}));
-        }
-        pending ??= bitmaps.get(source).then(bitmap => {
+        pending ??= createImageBitmap(new Blob([pixels], {type: mimeType}), {colorSpaceConversion: 'none'}).then(bitmap => {
           texture.image = bitmap;
           texture.needsUpdate = true;
         });
@@ -185,11 +181,11 @@ export async function loadPreview(url, anisotropy = 1, surfaces = {}, onProgress
       alphaTest: spec.alphaMode === 'MASK' ? spec.alphaCutoff : 0,
     });
     if (coated) {
-      material.clearcoat = .32;
-      material.clearcoatRoughness = .27;
+      material.clearcoat = finish==='parquet' ? .18 : .40;
+      material.clearcoatRoughness = finish==='parquet' ? .48 : .26;
     }
     if (textile) {
-      material.sheen = .24;
+      material.sheen = .35;
       material.sheenRoughness = .65;
       material.sheenColor.set('#c6bba8');
     }

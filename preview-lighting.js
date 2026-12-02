@@ -14,10 +14,10 @@ function interiorProbe(sky) {
       const g = T.DataUtils.fromHalfFloat(data[source + 1]);
       const b = T.DataUtils.fromHalfFloat(data[source + 2]);
       const neutral = (.2126 * r + .7152 * g + .0722 * b) * .55;
-      // Keep the HDRI legible in reflections without lifting the room's night shadows.
-      pixels[target] = T.DataUtils.toHalfFloat((r * .45 + neutral) * .085);
-      pixels[target + 1] = T.DataUtils.toHalfFloat((g * .45 + neutral) * .10);
-      pixels[target + 2] = T.DataUtils.toHalfFloat((b * .45 + neutral) * .13);
+      // The blue-biased environment is the window bounce in the reflections.
+      pixels[target] = T.DataUtils.toHalfFloat((r * .55 + neutral) * .13);
+      pixels[target + 1] = T.DataUtils.toHalfFloat((g * .50 + neutral) * .145);
+      pixels[target + 2] = T.DataUtils.toHalfFloat((b * .52 + neutral) * .19);
       pixels[target + 3] = data[source + 3];
     }
   }
@@ -30,6 +30,63 @@ function interiorProbe(sky) {
   return probe;
 }
 
+function makeDaylightSky() {
+  const width = 384, height = 192;
+  const pixels = new Uint16Array(width * height * 4);
+  const blue = new T.Color('#7eb4e0');
+  const horizon = new T.Color('#c5deed');
+  const distantLand = new T.Color('#a3b4a5');
+  const cloud = new T.Color('#fff8eb').multiplyScalar(1.16);
+  const base = new T.Color(), sample = new T.Color();
+  const {smoothstep} = T.MathUtils;
+  for (let y = 0; y < height; y++) {
+    const elevation = Math.sin(Math.PI * ((y + .5) / height - .5));
+    base.copy(horizon)
+      .lerp(blue, smoothstep(elevation, -.02, .72))
+      .lerp(distantLand, smoothstep(-elevation, 0, .43));
+    for (let x = 0; x < width; x++) {
+      const azimuth = 2 * Math.PI * x / width;
+      const bank = elevation - .14 - .11 * Math.sin(azimuth * 2 + .8);
+      const breaks = Math.sin(azimuth * 3 + elevation * 11) * .65 +
+        Math.sin(azimuth * 7 - elevation * 14) * .25 + Math.cos(azimuth * 13) * .10;
+      const mist = (1 - smoothstep(Math.abs(bank), .02, .18)) * smoothstep(breaks, -.25, .52);
+      sample.copy(base).lerp(cloud, mist * .64);
+      const index = 4 * (y * width + x);
+      pixels[index] = T.DataUtils.toHalfFloat(sample.r);
+      pixels[index + 1] = T.DataUtils.toHalfFloat(sample.g);
+      pixels[index + 2] = T.DataUtils.toHalfFloat(sample.b);
+      pixels[index + 3] = T.DataUtils.toHalfFloat(1);
+    }
+  }
+  const texture = new T.DataTexture(pixels, width, height, T.RGBAFormat, T.HalfFloatType);
+  texture.mapping = T.EquirectangularReflectionMapping;
+  texture.colorSpace = T.LinearSRGBColorSpace;
+  texture.minFilter = texture.magFilter = T.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// A pane-sized light mask keeps the mullion and leaf shadows attached to the room as the camera moves.
+function windowPattern(){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);
+  let seed=5923;
+  const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+  ctx.filter='blur(2px)';
+  for(let i=0;i<150;i++){
+    const x=rand()*280-12, y=rand()*256;
+    if(y>58+.32*x+24*Math.sin(x*.042) && x>28)continue;
+    ctx.fillStyle='rgba(22,38,28,.46)';ctx.beginPath();
+    ctx.ellipse(x,y,4+rand()*9,2+rand()*4,rand()*3.14,0,Math.PI*2);ctx.fill();
+  }
+  ctx.filter='blur(1px)';ctx.fillStyle='#47483d';
+  for(const x of [62,130,198])ctx.fillRect(x,0,4,256);
+  ctx.fillRect(0,106,256,5);
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;return texture;
+}
+
 export async function createPreviewLighting(renderer, scene) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -37,29 +94,44 @@ export async function createPreviewLighting(renderer, scene) {
 
   const sky = await new RGBELoader().loadAsync('./plates/venice-sunset.hdr');
   sky.mapping = T.EquirectangularReflectionMapping;
+  const daySky = makeDaylightSky();
   scene.background = sky;
-  scene.backgroundIntensity = .018;
+  scene.backgroundIntensity = .025;
   scene.backgroundBlurriness = .072;
   // Three.js prefilters the environment with PMREM for roughness-dependent reflections.
-  scene.environment = interiorProbe(sky);
+  const nightProbe = interiorProbe(sky);
+  const dayProbe = interiorProbe(daySky);
+  scene.environment = nightProbe;
 
-  const ambience = new T.HemisphereLight('#dfbd9e', '#79513f', .10);
-  const windowLight = new T.SpotLight('#afc8f8', 1.4, 7, 1.16, .94, 2);
+  const ambience = new T.HemisphereLight('#dfbd9e', '#79513f', .19);
+  const windowLight = new T.SpotLight('#afc8f8', 1.88, 7, 1.16, .94, 2);
+  windowLight.map=windowPattern();
+  windowLight.castShadow=true;
+  windowLight.shadow.normalBias=.014;windowLight.shadow.bias=-.0003;
   const fixtures = new T.Group();
   const disc = new T.CircleGeometry(1, 56).rotateX(Math.PI / 2);
   const lampSurfaces = new Map();
+  const shadeMaterials = new WeakMap();
   scene.add(ambience, windowLight, windowLight.target, fixtures);
 
-  return (rig) => {
+  return (rig, nodes) => {
     for (const child of fixtures.children) {
       if (child.isLight) child.dispose();
     }
     fixtures.clear();
+    const light=rig.daylight;
+    const nightWindow=rig.night?.window ?? 1;
+    scene.backgroundIntensity=rig.side===1?.21:rig.side===-1?.34:.39;
+    ambience.color.set(light.sky);ambience.groundColor.set(light.bounce);
+    windowLight.color.set(light.sun);windowLight.penumbra=.75;
     windowLight.position.fromArray(rig.window);
     windowLight.target.position.fromArray(rig.windowTarget);
 
     const switches = [];
     const surfaces = [];
+    const fixturesOn = rig.lamps.map(()=>true);
+    const applyLevels = [];
+    let dimmed=false, daytime=false;
     for (const spec of rig.lamps) {
       const lamp = new T.SpotLight(spec.color, spec.intensity, 8.5, spec.angle, .52, 2);
       lamp.position.fromArray(spec.position);
@@ -82,9 +154,10 @@ export async function createPreviewLighting(renderer, scene) {
             side: T.DoubleSide,
           });
           const face = new T.Mesh(disc, material);
+          face.userData.ceilingGlow = !!spec.ceiling;
           face.scale.setScalar(spec.radius);
           face.position.copy(lamp.position);
-          face.position.y += .005;
+          face.position.y += spec.glowOffset ?? .005;
           lampSurfaces.set(spec, face);
         }
         surface = lampSurfaces.get(spec);
@@ -92,15 +165,61 @@ export async function createPreviewLighting(renderer, scene) {
         surfaces.push(surface);
         fixtures.add(surface);
       }
+      const shades = [];
+      if (spec.shade) {
+        nodes.get(spec.shade.node)?.traverse(mesh => {
+          if (!mesh.isMesh || mesh.material.name !== spec.shade.material) return;
+          if (!shadeMaterials.has(mesh)) {
+            const material = mesh.material.clone();
+            material.emissive.set(spec.color);
+            mesh.material = material;
+            mesh.userData.ceilingGlow = true;
+            shadeMaterials.set(mesh, material);
+          }
+          shades.push(shadeMaterials.get(mesh));
+        });
+      }
+      const index = switches.length;
+      const apply = () => {
+        const level = fixturesOn[index] && !dimmed ? (daytime ? .48 : 1) : 0;
+        const nightScale = daytime ? 1 : (spec.nightScale ?? (spec.shadow ? 1 : .55));
+        lamp.intensity = spec.intensity * light.fixture * level * nightScale;
+        spill.intensity = lamp.intensity * .046;
+        if (surface) surface.visible = level > .5;
+        for (const shade of shades) shade.emissiveIntensity = level > .5 ? spec.shade.glow : 0;
+      };
+      applyLevels.push(apply);
       switches.push(enabled => {
-        lamp.intensity = enabled ? spec.intensity : 0;
-        spill.intensity = enabled ? spec.intensity * .046 : 0;
-        if (surface) surface.visible = enabled;
+        fixturesOn[index] = enabled;
+        apply();
         renderer.shadowMap.needsUpdate = true;
       });
     }
     renderer.shadowMap.needsUpdate = true;
-    return {switches, surfaces};
+    const nightSky=rig.side===1?.21:rig.side===-1?.34:.39;
+    function refreshLighting(){
+      const daylight = daytime && !dimmed;
+      ambience.color.set(daylight?'#eff6ff':light.sky);
+      ambience.groundColor.set(daylight?'#b5a58b':light.bounce);
+      windowLight.color.set(daylight?'#fff0d3':light.sun);
+      ambience.intensity=dimmed?.028:daytime?1.42:light.ambient;
+      windowLight.intensity=dimmed?.19:daytime?light.strength*2.45:light.strength*nightWindow;
+      scene.background = daylight ? daySky : sky;
+      scene.backgroundBlurriness = daylight ? .026 : .072;
+      scene.environment = daylight ? dayProbe : nightProbe;
+      scene.environmentIntensity=dimmed?.18:daytime?1.35:1;
+      scene.backgroundIntensity=dimmed?.05:daytime?1.06:nightSky;
+      applyLevels.forEach(apply=>apply());
+      renderer.shadowMap.needsUpdate=true;
+    }
+    refreshLighting();
+    return {
+      switches,surfaces,
+      get daylight(){return daytime&&!dimmed;},
+      get regularNight(){return !daytime&&!dimmed;},
+      setDimmed(value){dimmed=value;refreshLighting();},
+      setDaytime(value){daytime=value;refreshLighting();},
+    };
   };
 }
 
@@ -132,24 +251,15 @@ export function createContactShading(renderer) {
     renderer.render(overlay, camera);
     renderer.autoClear = autoClear;
   }
-  if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float')) {
-    return {
-      resize() {},
-      render(scene, camera, _, overlay, cloud) {
-        if (cloud < .5) renderer.render(scene, camera);
-        else renderer.clear();
-        drawOverlay(overlay, camera);
-      },
-    };
-  }
+  const lightBufferType = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType;
   const color = new T.WebGLRenderTarget(1, 1, {
-    type: T.HalfFloatType,
+    type: lightBufferType,
     samples: 2,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
   });
   const occlusion = new T.WebGLRenderTarget(1, 1, {depthBuffer: false});
-  const glare = new T.WebGLRenderTarget(1, 1, {type: T.HalfFloatType, depthBuffer: false});
-  const composite = new T.WebGLRenderTarget(1, 1, {type: T.HalfFloatType, depthBuffer: false});
+  const glare = new T.WebGLRenderTarget(1, 1, {type: lightBufferType, depthBuffer: false});
+  const composite = new T.WebGLRenderTarget(1, 1, {type: lightBufferType, depthBuffer: false});
   const inverseProjection = {value: new T.Matrix4()};
   const tDepth = {value: color.depthTexture};
   const size = new T.Vector2();
@@ -235,7 +345,7 @@ export function createContactShading(renderer) {
     vertexShader: fullscreen,
     uniforms: {
       tDepth, inverseProjection, tColor: {value: color.texture}, tAO: {value: occlusion.texture},
-      tGlare: {value: glare.texture},
+      tGlare: {value: glare.texture}, regularNight: {value: 0},
       texel: {value: new T.Vector2()},
     },
     fragmentShader: /* glsl */`
@@ -243,6 +353,7 @@ export function createContactShading(renderer) {
       uniform sampler2D tColor;
       uniform sampler2D tAO;
       uniform sampler2D tGlare;
+      uniform float regularNight;
       uniform vec2 texel;
 
       void main() {
@@ -263,7 +374,11 @@ export function createContactShading(renderer) {
           }
           rgb *= shade / max(.001, weight);
         }
-        gl_FragColor = vec4(rgb + texture2D(tGlare, vUv).rgb * .12, 1.0);
+        rgb += texture2D(tGlare, vUv).rgb * .12;
+        float luma = dot(rgb,vec3(.2126,.7152,.0722));
+        vec3 graded = max(vec3(0.0),mix(vec3(luma),rgb,1.12));
+        graded /= 1.0+.24*max(0.0,luma-.85);
+        gl_FragColor = vec4(mix(rgb,graded,regularNight),1.0);
       }
     `,
     depthTest: false,
@@ -272,17 +387,25 @@ export function createContactShading(renderer) {
   });
   const present = new T.ShaderMaterial({
     vertexShader: fullscreen,
-    uniforms: {image: {value: composite.texture}, lampGlow: {value: glare.texture}, cloud: {value: 0}},
+    uniforms: {
+      image: {value: composite.texture}, lampGlow: {value: glare.texture}, tDepth,
+      cloud: {value: 0}, daytime: {value: 0},
+    },
     fragmentShader: /* glsl */`
-      uniform sampler2D image, lampGlow;
-      uniform float cloud;
+      uniform sampler2D image, lampGlow, tDepth;
+      uniform float cloud, daytime;
       varying vec2 vUv;
       void main() {
         vec3 room = texture2D(image, vUv).rgb;
         float vignette = 1.0-smoothstep(.12,.78,length(vUv-.5));
-        vec3 field = vec3(.00072,.00093,.0018) * (.35+vignette*.65);
+        vec3 field = vec3(.0045) * (.35+vignette*.65);
         field += min(vec3(.26),texture2D(lampGlow,vUv).rgb) * .022;
-        gl_FragColor = vec4(mix(room,field,cloud),1.0);
+        // The mesh provides color and depth samples. A separate backdrop lets gaps between points stay visible.
+        float height = smoothstep(.03,.93,vUv.y);
+        vec3 daylightField = mix(vec3(.018,.022,.027),vec3(.037,.044,.051),height);
+        // A ray through a window sees exactly the same environment in both presentations.
+        float surface = 1.0-step(.999998,texture2D(tDepth,vUv).x);
+        gl_FragColor = vec4(mix(room,mix(field,daylightField,daytime),cloud*surface),1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -311,8 +434,9 @@ export function createContactShading(renderer) {
       blend.uniforms.texel.value.set(1 / occlusion.width, 1 / occlusion.height);
       valid = false;
     },
-    render(scene, camera, refresh = true, overlay, cloud = 0) {
-      if (refresh || !valid) {
+    render(scene, camera, refresh = true, overlay, cloud = 0, daytime = false, regularNight = false) {
+      if (refresh || !valid || blend.uniforms.regularNight.value !== Number(regularNight)) {
+        blend.uniforms.regularNight.value = Number(regularNight);
         inverseProjection.value.copy(camera.projectionMatrixInverse);
         measure.uniforms.projection.value.copy(camera.projectionMatrix);
         renderer.setRenderTarget(color);
@@ -330,6 +454,7 @@ export function createContactShading(renderer) {
       }
       quad.material = present;
       present.uniforms.cloud.value = cloud;
+      present.uniforms.daytime.value = Number(daytime);
       renderer.setRenderTarget(null);
       renderer.render(post, screen);
       drawOverlay(overlay, camera);

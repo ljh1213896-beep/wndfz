@@ -14,70 +14,6 @@ body { margin: 0; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid #fbd08a; outline-offset: 3px; }
 
-#selection {
-  min-height: 100svh;
-  padding: clamp(42px, 10vh, 110px) clamp(20px, 8vw, 135px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background:
-    linear-gradient(90deg, rgb(23 15 15 / .92), rgb(24 15 16 / .3)),
-    linear-gradient(0deg, #171315 8%, transparent 92%),
-    url("./plates/memory-cover.webp") center 43% / cover;
-}
-.cover-title, .scene-options { width: min(100%, 1070px); }
-.cover-title { margin-bottom: clamp(28px, 5vh, 54px); }
-.cover-title h1 {
-  margin: 0;
-  font: 600 clamp(44px, 7vw, 100px)/1.1 "Songti SC", "SimSun", serif;
-  letter-spacing: .09em;
-  text-shadow: 0 2px 28px #2d1710;
-}
-.cover-title p { margin: 17px 0 0; color: #f0d9bf; font-size: 16px; line-height: 1.6; }
-.scene-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.4vw, 32px); }
-.scene-card {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: end;
-  aspect-ratio: 16 / 9;
-  background: #291d1d;
-  color: var(--paper);
-  padding: 7px;
-  border: 1px solid var(--edge);
-  text-decoration: none;
-  box-shadow: 0 14px 48px rgb(0 0 0 / .30);
-  transition: border-color .28s, transform .28s;
-}
-.scene-card::after {
-  position: absolute;
-  inset: 7px;
-  content: "";
-  background: linear-gradient(transparent 34%, rgb(23 14 16 / .93));
-  pointer-events: none;
-}
-.scene-card img {
-  position: absolute;
-  inset: 7px;
-  width: calc(100% - 14px);
-  height: calc(100% - 14px);
-  object-fit: cover;
-}
-.scene-card:hover { border-color: #e5ae78; transform: translateY(-4px); }
-.card-label {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 5px 12px;
-  width: 100%;
-  padding: clamp(12px, 2vw, 24px);
-  font: 600 clamp(25px, 3vw, 42px)/1.15 "Songti SC", "SimSun", serif;
-}
-.card-label small { font: 400 .875rem/1.4 "Microsoft YaHei", sans-serif; color: #f1d8b7; }
-
 #viewer { display: none; position: fixed; inset: 0; background: #161319; }
 .show-viewer #viewer { display: block; }
 .show-viewer #selection { display: none; }
@@ -125,11 +61,52 @@ body { margin: 0; }
   text-align: center;
   background: linear-gradient(transparent, rgb(20 14 17 / .91));
 }
+#developer-tools {
+  position: absolute;
+  left: max(var(--margin), env(safe-area-inset-left));
+  bottom: max(var(--margin), env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+#developer-tools summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(255 222 176 / .17);
+  border-radius: 7px;
+  background: rgb(30 22 25 / .72);
+  color: #d9b78d;
+  cursor: pointer;
+  list-style: none;
+}
+#developer-tools summary::-webkit-details-marker { display: none; }
+#developer-tools summary::before {
+  content: "";
+  border-inline: 5px solid transparent;
+  border-bottom: 7px solid currentColor;
+}
+#developer-tools summary:hover { border-color: var(--edge); color: var(--paper); }
+#developer-tools[open] summary::before { transform: rotate(180deg); }
+#developer-tools-panel {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 0;
+  display: grid;
+  gap: 5px;
+  min-width: 110px;
+  max-height: calc(100dvh - max(var(--margin), env(safe-area-inset-bottom)) - 60px);
+  overflow: auto;
+  padding: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: rgb(30 22 25 / .97);
+  box-shadow: 0 10px 26px rgb(0 0 0 / .35);
+}
+#developer-tools:not([open]) > #developer-tools-panel { display: none; }
+#developer-tools-panel button { text-align: left; }
 .viewer-footer p { margin: 9px 0 0; color: #eedbca; font-size: .81rem; text-shadow: 0 1px 5px #100d0b; }
-.control-buttons, #scene-views { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
+.control-buttons { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
 .control-buttons { width: fit-content; max-width: 100%; margin-inline: auto; }
-#scene-views { margin-bottom: 6px; }
-#scene-views:empty { display: none; }
 .preview-button {
   display: inline-block;
   min-height: 36px;
@@ -199,31 +176,30 @@ body { margin: 0; }
 #winding-progress { width: 84px; height: 7px; accent-color: #e7b878; }
 #winding-value { font-size: .81rem; color: #f1c58d; }
 #wind-music, #room-object-controls > button:only-child:not(:disabled) { background: #efd3ad; color: #281a17; }
-#room-hotspots { position: absolute; inset: 0; pointer-events: none; }
-.room-hotspot {
+#room-action-hint {
   position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 58%;
   transform: translate(-50%, -50%);
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  overflow: hidden;
-  color: transparent;
-  border: 1px solid #ffe4be;
-  border-radius: 50%;
-  background-color: #eebf7b;
-  box-shadow: inset 0 0 0 6px #392920, 0 2px 12px #1c1310;
-  cursor: pointer;
-  pointer-events: auto;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: rgb(25 19 20 / .87);
+  color: #ffe2b0;
+  text-align: center;
+  font-size: .8rem;
+  pointer-events: none;
 }
-.room-hotspot:hover, .room-hotspot:focus-visible { box-shadow: 0 0 13px #ffd391; }
 
 @media (max-width: 650px) {
-  .scene-options { grid-template-columns: 1fr; }
   .show-viewer #viewer { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
   #preview-canvas { position: absolute; inset: 0; }
   .viewer-header, .viewer-footer { position: relative; grid-column: 1; }
   .viewer-header { grid-row: 1; }
-  .viewer-footer { grid-row: 3; }
+  .viewer-footer { grid-row: 3; padding-inline: max(var(--margin), 56px); }
   .viewer-header { grid-template-columns: auto 1fr auto; }
   .viewer-header h1 { font-size: .95rem; }
   .music-symbol { display: none; }
@@ -269,3 +245,8 @@ body { margin: 0; }
 }
 @keyframes story-room-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #story-transition { animation-duration: .45s; } }
+
+#viewer.ceiling-reveal > :is(.viewer-header,.viewer-footer,#room-action-hint,#developer-tools) {visibility:hidden}
+
+.story-progress {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 8px}
+#memory-target {font-size:.8rem;padding:.26em .75em;border-radius:12px;background:#211a15dd;color:#f0d2a4;text-shadow:0 1px 3px #080603}

@@ -1,0 +1,22 @@
+#childhood-game [hidden]{display:none!important}
+#childhood-game {position:fixed;inset:0;margin:0;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;background:#27383b;color:#fff2d3;overflow:hidden}
+#childhood-game canvas {display:block;width:100%;height:100%;touch-action:none}
+#childhood-game .local-chapter {position:absolute;inset:0;width:100%;height:100%;border:0;background:#242421}
+#childhood-game .local-chapter ~ canvas {visibility:hidden}
+#childhood-game .local-chapter ~ section {bottom:max(8px,1.2vh)}
+#childhood-game .local-chapter ~ header {top:8px;left:8px}
+#childhood-game header {position:absolute;top:18px;left:20px}
+#childhood-game section {position:absolute;bottom:max(18px,4vh);left:50%;transform:translateX(-50%);text-align:center;width:min(95%,580px);pointer-events:none;text-shadow:0 1px 6px #201711}
+#childhood-game p {display:inline-block;background:#211d1bce;border-radius:18px;padding:8px 16px;margin:5px}
+#childhood-game button {pointer-events:auto;border:1px solid #c8ac83;background:#342d25ed;color:#ffe5bc;border-radius:20px;padding:9px 17px;cursor:pointer;margin:3px;font:inherit}
+
+#childhood-game[data-chapter="toy"]{background:radial-gradient(ellipse farthest-corner at 50% 50%,#fff,#fffff8 28%,ivory 58%,#eee4b0)}
+
+#childhood-game .sleep-caption{position:absolute;inset:0;z-index:2;display:grid;place-items:center;text-align:center;padding:2em;background:#14191d;color:#e9dfc8;font:clamp(17px,2.2vw,28px)/1.75 serif;letter-spacing:.12em;pointer-events:none;opacity:0;transition:opacity .8s}
+#childhood-game .sleep-caption.visible{opacity:1}
+#childhood-game header{z-index:3}
+
+#childhood-game.ceiling-blend::backdrop {background:transparent}
+
+.chapter-intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;text-wrap:balance;padding:2.2em max(1.4em,calc((100vw - 38em)/2));background:#080807;color:#f3ead3;font:clamp(17px,2.2vw,27px)/1.8 "Songti SC","SimSun",serif;letter-spacing:.10em}
+.chapter-intro ~ header {z-index:61}

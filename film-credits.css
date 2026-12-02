@@ -1,23 +1,46 @@
-:root { color-scheme:dark; color:#f2e7d7; background:#000; font-family:"Microsoft YaHei",sans-serif; }
-* { box-sizing:border-box; }
-[hidden] { display:none !important; }
-body { margin:0; }
-main { min-height:100dvh; }
+.ending-page { margin:0; background:#000; }
+#film-ending { min-height:100dvh; color-scheme:dark; color:#f2e7d7; background:#000; font-family:"Microsoft YaHei",sans-serif; }
+#film-ending * { box-sizing:border-box; }
+#film-ending [hidden] { display:none !important; }
 #credits-window { height:100dvh; overflow:hidden; position:relative; text-align:center; }
 #credits-roll { padding:20vh 22px 36vh; max-width:900px; margin:auto; font:400 clamp(20px,3vw,37px)/1.75 "Songti SC","SimSun",serif; letter-spacing:.07em; }
 #credits-roll p { margin:0 0 12vh; }
 #credits-roll h1 { font:inherit; font-size:clamp(46px,8vw,96px); margin:8vh 0 8px; letter-spacing:.16em; }
 #credits-roll .credits-small { color:#c4aa88; font-size:clamp(13px,1.4vw,18px); margin:0 0 2.6vh; }
 #skip-credits { position:fixed; bottom:5%; right:5%; background:transparent; color:#bfb2a4; border:0; padding:10px; cursor:pointer; }
-#credits-end { display:grid; place-content:center; min-height:100dvh; padding:24px; text-align:center; }
-#credits-end h2 { font:500 clamp(40px,9vw,90px)/1.1 "Songti SC","SimSun",serif; margin:0 0 38px; letter-spacing:.14em; color:#e9c18d; }
+#credits-interlude {
+  position:fixed; inset:0; z-index:20; display:grid; place-items:center;
+  padding:24px; background:#000; text-align:center;
+  font:400 clamp(20px,3vw,37px)/1.75 "Songti SC","SimSun",serif; letter-spacing:.07em;
+}
+#credits-interlude p { margin:0; }
+#resume-ending-audio {
+  position:fixed; left:4%; bottom:4%; border:1px solid #a68a66; border-radius:3px;
+  background:#14100e; color:#ebd1ab; padding:.72em 1.05em; cursor:pointer;
+}
+#credits-end { display:grid; grid-template-rows:minmax(280px,1fr) auto; min-height:100dvh; text-align:center; }
+.ending-image {
+  min-height:48dvh; width:100%; background:#030304 url("./scene-assets/rural.jpg") center / contain no-repeat;
+  mask-image:linear-gradient(180deg,transparent,#000 13%,#000 88%,transparent);
+  animation:outside-window 3.1s ease-out both;
+}
+@keyframes outside-window { from { opacity:0; } to { opacity:1; } }
+.ending-actions { padding:0 18px clamp(24px,5vh,52px); }
+#credits-end h2 { font:500 clamp(32px,6vw,66px)/1.14 "Songti SC","SimSun",serif; margin:0; letter-spacing:.12em; color:#e9c18d; }
+#credits-end p { color:#d0b8a0; line-height:1.6; margin:12px 0 23px; }
 #credits-end nav { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
 #credits-end a { border:1px solid #a68a66; padding:.72em 1.05em; color:#ebd1ab; text-decoration:none; border-radius:3px; }
 #credits-end a:hover { color:#100c09; background:#e9c18d; }
-:focus-visible { outline:2px solid #f5ce98; outline-offset:4px; }
-@media(prefers-reduced-motion:reduce) { #credits-window { height:auto; } #skip-credits { position:sticky; bottom:0; left:100%; background:#15120f; } }
+#film-ending :focus-visible { outline:2px solid #f5ce98; outline-offset:4px; }
+@media (max-width:600px) { .ending-image { background-size:min(148%,740px) auto; } }
+@media(prefers-reduced-motion:reduce) {
+  #credits-window { height:auto; }
+  #skip-credits { position:sticky; bottom:0; left:100%; background:#15120f; }
+  .ending-image { animation:none; }
+}
 
 @media(prefers-reduced-motion:no-preference) {
   #credits-window { mask-image:linear-gradient(transparent, #000 11%, #000 89%, transparent); }
   #credits-roll { transform:translateY(100dvh); }
 }
+

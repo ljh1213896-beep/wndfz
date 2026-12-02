@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>尾声 · 温暖的房子</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./film-credits.css">
-<main>
+<link rel="stylesheet" href="./film-credits.css?v=text-interlude-1">
+<body class="ending-page">
+<main id="film-ending" data-song-tail="./plates/ending-song-tail.m4a">
   <section id="credits-window" aria-label="尾声与字幕">
     <div id="credits-roll">
       <p>后来，那只熊一直坐在我的桌上。</p>
@@ -18,13 +19,25 @@
     </div>
   </section>
   <button id="skip-credits" type="button">跳过滚动字幕</button>
-  <section id="credits-end" aria-label="体验结束" hidden>
-    <h2>留一盏灯</h2>
-    <nav aria-label="再次体验">
-      <a id="replay-route" href="./">再走这条路线</a>
-      <a href="./?story=rooms">选择另一条路线</a>
-    </nav>
+  <section id="credits-interlude" aria-label="片尾字幕" hidden>
+    <p>小时候，总有一盏灯等我回家。</p>
   </section>
+  <section id="credits-end" aria-label="体验结束" hidden>
+    <div class="ending-image" role="img" aria-label="床边亮着暖灯的房间"></div>
+    <div class="ending-actions">
+      <h2>留一盏灯</h2>
+      <p>长大以后，回头看，那扇窗还亮着。</p>
+      <nav aria-label="再次体验">
+        <a id="replay-route" href="./">再走这条路线</a>
+        <a href="./?story=rooms">选择另一条路线</a>
+      </nav>
+    </div>
+  </section>
+  <button id="resume-ending-audio" type="button" hidden>播放《房子》</button>
 </main>
-<script type="module" src="./film-credits.js"></script>
+<script type="module">
+  import {startCredits} from './film-credits.js?v=text-interlude-1';
+  startCredits(document.querySelector('#film-ending'), {room:new URLSearchParams(location.search).get('room')});
+</script>
+</body>
 </html>

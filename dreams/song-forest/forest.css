@@ -1,0 +1,20 @@
+:root{color-scheme:dark;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+body{margin:0;background:#1d1534;color:#f6e3bb;overflow:hidden;}
+[hidden]{display:none!important;}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair;}
+header{position:fixed;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 10px #160a24;}
+h1{margin:0;font:500 clamp(18px,2.7vw,29px) "Songti SC","SimSun",serif;letter-spacing:.2em;white-space:nowrap;}
+#score{margin:6px 0 0;font-size:13px;color:#ddc598;}
+main{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92vw,525px);text-align:center;pointer-events:none;}
+#narration{margin:0 auto 9px;width:fit-content;padding:9px 17px;border-radius:10px;background:#21162fda;box-shadow:0 3px 16px #0d161853;line-height:1.6;font-size:14px;}
+button{font:inherit;pointer-events:auto;color:#f4e4bb;background:#2d2140f2;border:1px solid #ae9c6e91;border-radius:10px;cursor:pointer;padding:9px 17px;}
+button:hover,button:focus-visible{outline:1px solid #fbdb97;}
+#melody{display:flex;align-items:center;justify-content:center;gap:12px;}
+#keys{display:flex;gap:6px;}
+#keys button{color:var(--accent);border-color:var(--accent);width:clamp(37px,9vw,49px);height:46px;padding:0;font-size:17px;}
+#keys button.sounding{color:#172121;background:var(--accent);box-shadow:0 0 16px var(--accent);opacity:1;}
+#keys button:disabled{opacity:.56;cursor:wait;}
+@media(max-width:470px){header{top:16px;}main{bottom:15px;}#narration{font-size:12px;}#listen{padding:7px 9px;font-size:12px;}}
+
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 38%,#05131446 100%);}
+header,main{z-index:1;}

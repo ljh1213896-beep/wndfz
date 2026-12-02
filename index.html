@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#171315">
   <title>温暖的房子</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./scene-preview.css">
-  <link rel="stylesheet" href="./music-memory.css">
-  <link rel="stylesheet" href="./film-story.css">
+  <link rel="stylesheet" href="./scene-preview.css?v=walking-dev-1">
+  <link rel="stylesheet" href="./childhood-games.css?v=valley-voyage-1">
+  <link rel="stylesheet" href="./film-story.css?v=auto-ending-1">
+  <link rel="stylesheet" href="./film-credits.css?v=text-interlude-1">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script>
     var query = new URLSearchParams(location.search);
@@ -21,6 +22,7 @@
       location.replace('./prototype.html?story=opening');
     }
   </script>
+  <link rel="stylesheet" href="./archive-selection.css?v=kraft-window-2">
 </head>
 <body>
   <main id="selection">
@@ -29,16 +31,15 @@
       <p>选择你想回去的房间。</p>
     </header>
     <nav class="scene-options" aria-label="选择场景">
-      <a class="scene-card" href="?scene=rural&amp;story=room">
-        <img src="./scene-assets/rural.jpg" alt="" width="960" height="540">
-        <span class="card-label"><span lang="en">Rural</span><small>床边的暖灯</small></span>
+      <a class="scene-card rural-note" href="?scene=rural&amp;story=room">
+        <span class="note-script" lang="en">Rural</span>
+        <span class="card-label">灯还亮着 <span aria-hidden="true">↗</span></span>
       </a>
-      <a class="scene-card" href="?scene=town&amp;story=room">
-        <img src="./scene-assets/town.jpg" alt="" width="960" height="540">
-        <span class="card-label"><span lang="en">Urban</span><small>两间房，两处机位</small></span>
+      <a class="scene-card town-note" href="?scene=town&amp;story=room">
+        <span class="note-script" lang="en">Urban</span>
+        <span class="card-label">窗外有人声 <span aria-hidden="true">↗</span></span>
       </a>
     </nav>
-
   </main>
   <main id="viewer">
     <canvas id="preview-canvas" aria-label="三维场景预览"></canvas>
@@ -47,8 +48,7 @@
     <header class="viewer-header">
       <a class="preview-button" href="./?story=rooms">场景选择</a>
       <div class="scene-heading">
-        <h1 id="scene-title">模型预览</h1>
-        <div id="memory-progress" role="status" hidden></div>
+        <div class="story-progress" role="status"><span id="memory-progress" hidden></span><span id="memory-target" hidden></span></div>
       </div>
       <section id="music-player" aria-label="音乐播放器">
         <span class="music-symbol" aria-hidden="true">♪</span>
@@ -60,11 +60,11 @@
       <div id="preview-message" role="status">正在加载模型…</div>
       <button class="preview-button" id="retry-preview" type="button" hidden>重新加载</button>
     </div>
-    <div id="room-hotspots"></div>
+    <p id="room-action-hint" hidden></p>
     <aside id="room-tools" aria-label="房间物件" hidden>
       <div class="room-tools-header">
         <h2 id="room-object-title">房间物件</h2>
-        <button id="close-objects" class="preview-button" type="button" aria-label="收起物件并返回原机位">收起</button>
+        <button id="close-objects" class="preview-button" type="button" aria-label="收起物件面板">收起</button>
       </div>
       <div id="room-object-list"></div>
       <p id="room-object-status" role="status"></p>
@@ -72,47 +72,26 @@
       <img id="room-object-image" alt="" hidden>
     </aside>
     <footer class="viewer-footer" id="viewer-controls" hidden>
-      <div id="scene-views" role="group" aria-label="城镇版场景"></div>
+      <details id="developer-tools">
+        <summary aria-label="开发工具" title="开发工具"></summary>
+        <div id="developer-tools-panel" role="group" aria-label="开发工具选项">
+          <button class="preview-button" id="toggle-developer-mode" type="button" aria-pressed="false">开启开发模式</button>
+          <button class="preview-button" id="switch-developer-room" type="button" hidden></button>
+          <button class="preview-button" id="open-objects" type="button" aria-expanded="false" aria-controls="room-tools">物件互动</button>
+          <button class="preview-button" id="toggle-rain" type="button" aria-pressed="true" hidden>雨声</button>
+          <button class="preview-button" id="toggle-particles" type="button" aria-pressed="true" title="切换点云和写实视图">点云视图</button>
+          <button class="preview-button" id="toggle-daylight" type="button" aria-pressed="false">切换到白天</button>
+          <button class="preview-button" id="disturb-room" type="button">解构重聚</button>
+          <button class="preview-button" id="open-render" type="button">渲染图</button>
+        </div>
+      </details>
       <div class="control-buttons">
-        <button class="preview-button" id="open-objects" type="button" aria-expanded="false" aria-controls="room-tools">物件互动</button>
-        <button class="preview-button" id="toggle-particles" type="button" aria-pressed="true" title="切换点云和写实夜景">点云视图</button>
-        <button class="preview-button" id="disturb-room" type="button">解构重聚</button>
-        <button class="preview-button" id="free-look" type="button" aria-pressed="false" hidden>鼠标漫游</button>
-        <button class="preview-button" id="continue-story" type="button" hidden disabled>观看片尾</button>
         <button class="preview-button" id="reset-view" type="button">重置视角</button>
-        <button class="preview-button" id="open-render" type="button">渲染图</button>
         <button class="preview-button" id="expand" type="button" hidden>全屏</button>
       </div>
-      <p id="preview-help">拖动旋转 · 滚轮缩放 · WASD 移动 · Q 上升 / E 下降</p>
+      <p id="preview-help">WASD 移动 · 拖动环顾 · 靠近物件后点按</p>
     </footer>
-    <dialog id="object-memory" aria-labelledby="object-memory-title">
-      <div class="object-memory-art" aria-hidden="true"></div>
-      <section>
-        <p class="object-memory-name"></p>
-        <h2 id="object-memory-title"></h2>
-        <p class="object-memory-line"></p>
-        <form method="dialog"><button class="preview-button" value="collect" autofocus>收下回忆 · 返回房间</button></form>
-      </section>
-    </dialog>
-    <dialog id="music-memory" aria-labelledby="memory-title">
-      <canvas id="memory-canvas" role="img" aria-label="阳光下的草地、漂浮的云和一只八音盒"></canvas>
-      <header class="memory-header">
-        <button class="preview-button" id="close-memory" type="button" autofocus>回到房间</button>
-      </header>
-      <p id="memory-loading" role="status" hidden>正在打开这段回忆…</p>
-      <section class="memory-poem">
-        <h2 id="memory-title">草地上的八音盒</h2>
-        <p class="memory-verse" hidden>
-          <span>发条轻轻一转，</span>
-          <span>童年就从草叶间醒来。</span>
-          <span>风替我们记住了旋律，</span>
-          <span>云把那个下午，慢慢还给我。</span>
-        </p>
-      </section>
-      <footer class="memory-footer" hidden>
-        <button class="preview-button" id="replay-memory" type="button">重看这一段</button>
-      </footer>
-    </dialog>
+    <dialog id="childhood-game" aria-label="童年物件的回忆"><canvas aria-label="可操作的三维回忆"></canvas><header><button type="button">回到房间</button></header><section><p role="status"></p><footer></footer></section></dialog>
     <dialog id="night-render" aria-label="夜景渲染图">
       <img id="render-image" alt="">
       <form method="dialog"><button class="preview-button">返回三维预览</button></form>
@@ -123,7 +102,7 @@
     const retryPreview = document.querySelector('#retry-preview');
     retryPreview.addEventListener('click', () => location.reload());
     if (document.documentElement.classList.contains('show-viewer')) {
-      import('./scene-preview.js?v=performance-1').catch(error => {
+      import('./scene-preview.js?v=dec2-production-1').catch(error => {
         document.querySelector('#preview-message').textContent = '预览程序加载失败。';
         retryPreview.hidden = false;
         console.error(error);

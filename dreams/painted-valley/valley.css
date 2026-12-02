@@ -1,0 +1,13 @@
+:root{font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#fff8de;}
+body{margin:0;overflow:hidden;background:#a5c9cd;}
+[hidden]{display:none!important}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab;}
+canvas:active{cursor:grabbing;}
+header,main{position:fixed;left:50%;transform:translateX(-50%);width:min(95vw,550px);text-align:center;pointer-events:none;}
+header{top:max(20px,env(safe-area-inset-top));}
+h1{font:500 clamp(20px,3.5vw,32px)/1.2 "Songti SC","SimSun",serif;margin:0;text-shadow:0 2px 10px #435149;letter-spacing:.16em;}
+main{bottom:max(22px,env(safe-area-inset-bottom));}
+p{width:fit-content;margin:0 auto 8px;padding:7px 13px;font-size:clamp(12px,2vw,15px);line-height:1.6;border-radius:12px;background:#303c31d8;}
+button{pointer-events:auto;cursor:pointer;background:#33463bea;border:1px solid #e0d39499;color:#ffedb3;font:inherit;font-size:14px;padding:8px 15px;border-radius:10px;}
+button:focus-visible{outline:2px solid #fff6ce;outline-offset:2px;}
+#pinwheel{background:#937345;}

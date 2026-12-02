@@ -13,22 +13,45 @@ function samples(countX,countY){
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(array,3));return geo;
 }
 const vert=`
-uniform sampler2D plate,field,birdMap,boxMap;
-uniform float clock,soft,spread,ending,lit,office,zoom,sizePx,focus,action,curtain,flight,channel,wake,bearDissolve;
+uniform sampler2D plate,field,birdMap,boxMap,officeClean;
+uniform float clock,soft,spread,ending,lit,office,zoom,sizePx,focus,action,curtain,flight,channel,wake,bearDissolve,bearLayer;
 uniform vec4 bounds;uniform vec2 mouse, viewport, cursorFlow;
 varying vec2 filmUV;varying vec3 tint;varying float opacity;
 ${particleMotionGLSL}
+float officeDepth(vec2 uv) {
+ float chair=93./255.;
+ float wall=47./255.;
+ float desk=max(wall,(uv.y*500.-283.)/255.);
+ float chairEdge=mix(.38,.344,smoothstep(.423,.68,uv.y));
+ float onChair=smoothstep(chairEdge-.004,chairEdge+.004,uv.x)*smoothstep(.416,.442,uv.y);
+ return mix(mix(wall,chair,onChair),desk,smoothstep(.681,.697,uv.y));
+}
 void main(){
  vec2 uv=bounds.xy+position.xy*bounds.zw;float seed=position.z;filmUV=uv;
  vec4 data=texture2D(field,uv);float group=floor(data.g*255.+.5);
  vec3 rgb=texture2D(plate,uv).rgb;
+ float depth=data.r;
+ float bearMask=1.;
+ float reveal=smoothstep(.06,.75,bearDissolve);
+ if(bearLayer>.5){
+   // The office depth map already isolates the bear inside this sample grid.
+   bearMask=smoothstep(.59,.72,depth);
+ }else if(office>.5&&reveal>0.){
+   vec2 inside=smoothstep(vec2(.235,.365),vec2(.257,.397),uv)
+     *(1.-smoothstep(vec2(.486,.837),vec2(.512,.872),uv));
+   float blendAmount=inside.x*inside.y*reveal;
+   if(blendAmount>0.){
+     rgb=mix(rgb,texture2D(officeClean,uv).rgb,blendAmount);
+     depth=mix(depth,officeDepth(uv),blendAmount*smoothstep(.59,.72,depth));
+   }
+ }
  if(office<.5&&(group==4.||group==5.)){
  vec2 coords=group==4.?(uv*vec2(900.,450.)-vec2(430.,239.))/vec2(35.,25.):(uv*vec2(900.,450.)-vec2(365.,270.))/vec2(28.,21.);
  vec4 obj=group==4.?texture2D(boxMap,coords):texture2D(birdMap,coords);
  rgb=mix(rgb,obj.rgb,obj.a);
  }
  float lum=dot(rgb,vec3(.24,.62,.14));
- vec3 p=vec3((uv.x-.5)*16.,(.5-uv.y)*mix(8.,9.,office),data.r*2.6-1.25);
+ vec3 p=vec3((uv.x-.5)*16.,(.5-uv.y)*mix(8.,9.,office),depth*2.6-1.25);
  // Two spatial scales of coherent wind over a stable surface; a minority of
  // grains lift free and describe the airflow in front of the material.
  float mobile=smoothstep(.80,.99,seed), phase=seed*62.8;
@@ -48,15 +71,9 @@ void main(){
  float delay=group==3.?.40:(group==0.?.22:0.);
  float separation=smoothstep(delay+seed*.15,.96,spread);
  p+=vec3(flow.xy+vec2(.35,.85),sin(phase))*(1.+seed*3.5)*separation*mix(1.,.08,soft);
- float bear=0.;
- if(office>.5&&bearDissolve>0.){
-   float face=1.-smoothstep(.78,1.,length((uv-vec2(.359,.498))/vec2(.075,.103)));
-   float body=1.-smoothstep(.81,1.,length((uv-vec2(.367,.693))/vec2(.109,.137)));
-   float ears=max(1.-smoothstep(.75,1.,length((uv-vec2(.301,.452))/vec2(.03,.049))),
-                  1.-smoothstep(.75,1.,length((uv-vec2(.413,.444))/vec2(.028,.048))));
-   bear=max(ears,max(face,body));
-   float release=smoothstep(.03+seed*.33,.92,bearDissolve)*bear;
-   p+=vec3(.32+flow.x*.69,1.1+flow.y*.62,flow.z*.74)*release*(.52+seed*1.8);
+ if(bearLayer>.5){
+   float release=smoothstep(.06+seed*.20,.89,bearDissolve);
+   p+=vec3(.32+flow.x*.69,1.1+flow.y*.62,flow.z*.74)*release*(.52+seed*1.8)*mix(1.,.4,soft);
  }
  vec4 clip=projectionMatrix*modelViewMatrix*vec4(p,1.);
  vec2 d=clip.xy/clip.w-mouse;
@@ -79,7 +96,9 @@ void main(){
  tint=clamp(pow(rgb,vec3(.71))*(1.17+.30*seed)+mobile*light*.22,0.,1.);
  tint+=ripple*.12*light;
  opacity=(1.-separation*.97)*(.80+.2*seed);
- opacity*=1.-bear*smoothstep(.35,1.,bearDissolve);
+ if(bearLayer>.5){
+   opacity*=bearMask*reveal*(1.-smoothstep(.38+seed*.15,.91,bearDissolve));
+ }
  if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))opacity=0.;
  if(ending>.5){
  float frame=group==3.?1.:0.;
@@ -88,18 +107,24 @@ void main(){
  float pane=(1.-smoothstep(.300,.315,uv.x))*smoothstep(.34,.36,uv.y);
  tint=mix(tint*.53,vec3(1.,.68,.33)*(.66+.34*seed),lit*(.13+.87*pane));
  }
- if(office>.5&&focus==10.)tint+=vec3(.45,.23,.065)*exp(-length(uv-vec2(.37,.61))*11.);
+ if(office>.5&&focus==10.)tint+=vec3(.45,.23,.065)*exp(-length(uv-vec2(.37,.61))*11.)*(1.-reveal);
  gl_PointSize=clamp(sizePx*(.78+seed*.82+mobile*.31)*zoom,.85,9.);
 }
 `;
 const frag=`uniform float surface,ending;uniform sampler2D plate;varying vec2 filmUV;varying vec3 tint;varying float opacity;void main(){if(surface>.5){if(opacity<.015)discard;vec3 c=ending>.5?tint:pow(texture2D(plate,filmUV).rgb,vec3(.85));gl_FragColor=vec4(c,opacity*.88);return;}float d=length(gl_PointCoord-.5)*2.;if(d>1.||opacity<.012)discard;gl_FragColor=vec4(tint,(1.-smoothstep(.44,1.,d))*opacity);}`;
 export async function makeCloud(scene){
  const loader=new T.TextureLoader();
- const textures=await Promise.all(['interior.jpg','interior-field.png','office.jpg','office-field.png','bird.webp','box.webp'].map(name=>loader.loadAsync('plates/'+name)));
+ const textures=await Promise.all(['../scene-assets/rural.jpg','../scene-assets/room-field.png','office.jpg','office-field.png','bird.webp','box.webp','office-clean.png'].map(name=>loader.loadAsync('plates/'+name)));
  textures.forEach((t,i)=>{t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=i===1||i===3?T.NearestFilter:T.LinearFilter});
- const uniforms=Object.fromEntries(Object.entries({surface:0,plate:textures[0],field:textures[1],birdMap:textures[4],boxMap:textures[5],bounds:new T.Vector4(0,0,1,1),clock:0,soft:0,spread:0,ending:0,lit:0,office:0,zoom:1,sizePx:1,focus:0,action:99,curtain:0,flight:0,channel:0,wake:0,bearDissolve:0,mouse:new T.Vector2(5,5),viewport:new T.Vector2(1,1),cursorFlow:new T.Vector2()}).map(([k,value])=>[k,{value}]));
+ const uniforms=Object.fromEntries(Object.entries({surface:0,plate:textures[0],field:textures[1],birdMap:textures[4],boxMap:textures[5],officeClean:textures[6],bounds:new T.Vector4(0,0,1,1),clock:0,soft:0,spread:0,ending:0,lit:0,office:0,zoom:1,sizePx:1,focus:0,action:99,curtain:0,flight:0,channel:0,wake:0,bearDissolve:0,bearLayer:0,mouse:new T.Vector2(5,5),viewport:new T.Vector2(1,1),cursorFlow:new T.Vector2()}).map(([k,value])=>[k,{value}]));
  const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:false});
  const mesh=new T.Points(samples(1440,810),material);mesh.frustumCulled=false;scene.add(mesh);
+ const bearMat=new T.ShaderMaterial({
+  uniforms:{...uniforms,bearLayer:{value:1},bounds:{value:new T.Vector4(.247,.389,.25,.458)}},
+  vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:false,
+ });
+ const bear=new T.Points(samples(288,302),bearMat);bear.frustumCulled=false;
+ bear.visible=false;bear.renderOrder=1;scene.add(bear);
  // Close-ups receive an additional local sample grid instead of magnified gaps.
  const patchMat=material.clone();for(const k of Object.keys(uniforms))if(k!=='bounds')patchMat.uniforms[k]=uniforms[k];
  const patch=new T.Points(samples(720,480),patchMat);patch.frustumCulled=false;patch.visible=false;scene.add(patch);
@@ -114,10 +139,11 @@ export async function makeCloud(scene){
  if(state.dt>.095){slowFrames++;fastFrames=0}else if(state.dt<.035){fastFrames++;slowFrames=0}
  if(slowFrames>=3){quality=Math.max(.20,quality*.68);slowFrames=0}
  if(fastFrames>=90){quality=Math.min(1,quality*1.12);fastFrames=0}
- for(const layer of [mesh,patch])layer.geometry.setDrawRange(0,Math.floor(layer.geometry.attributes.position.count*quality));
+ for(const layer of [mesh,patch,bear])layer.geometry.setDrawRange(0,Math.floor(layer.geometry.attributes.position.count*quality));
  baseMesh.visible=!state.desk;
  const desk=state.desk?2:0;uniforms.plate.value=textures[desk];uniforms.field.value=textures[desk+1];
  for(const [k,v] of Object.entries(state.params))uniforms[k].value=v;
+ bear.visible=state.desk&&state.params.bearDissolve>0&&state.params.bearDissolve<.91;
  uniforms.sizePx.value/=Math.pow(quality,.16);
  patch.visible=!!state.crop;if(state.crop)patchMat.uniforms.bounds.value.set(...state.crop);
  }};

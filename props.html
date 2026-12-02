@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>童年物件 · 三视图</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; color:#f2e3cc; background:#171418; font:15px/1.6 "Microsoft YaHei",sans-serif }
+  main { width:min(100% - 30px,1050px); margin:38px auto 72px }
+  h1,h2 { font-family:"SimSun",serif; font-weight:600 }
+  h1 { font-size:clamp(28px,5vw,44px); margin:0 }
+  h2 { margin:0; font-size:25px }
+  a { color:#e7bc83 }
+  header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+  article { margin-top:28px; border-top:1px solid #5e4e46; padding:14px 0 }
+  .views { display:grid; grid-template-columns:repeat(4,1fr); gap:8px }
+  figure { margin:0; min-width:0; background:#231e24 }
+  figcaption { color:#d8bea4; padding:4px 10px }
+  canvas { width:100%; height:auto; display:block }
+  p { margin:5px 0 12px; color:#d8bea4 }
+  @media(max-width:640px) { .views { grid-template-columns:repeat(2,1fr) } }
+</style>
+<main>
+  <header><h1>童年物件三视图</h1><a href="./?story=rooms">返回房间选择</a></header>
+  <p>各物件的正视、右视与俯视使用同一正交比例。尺寸按宽 × 高 × 深标注。</p>
+  <div id="catalog"></div>
+  <p id="catalog-status" role="status"></p>
+</main>
+<script type="module" src="./prop-catalog.js?v=1"></script>
+</html>
+

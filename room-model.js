@@ -36,7 +36,7 @@ export function buildRoom(){
  wall(-5.65,2.45,-5,1.6,5,.22);wall(2.35,2.45,-5,8.2,5,.22);wall(-3.3,.54,-5,3.15,1.08,.22);wall(-3.3,4.43,-5,3.15,1.14,.22);
  for(let z of [-4.8,-1.6,1.6,4.9])box(architecture,0,4.79,z,13,.22,.16,dark);
  for(let x of [-6.3,6.3])box(architecture,x,.11,.1,.12,.22,10.9,dark);
- const sky=tex.load('plates/village.jpg');sky.colorSpace=T.SRGBColorSpace;const beyond=new T.Mesh(new T.PlaneGeometry(6.1,4.7),new T.MeshBasicMaterial({map:sky,color:0xbac5e8}));beyond.position.set(-4.01,2.38,-8.45);scene.add(beyond);
+ const sky=tex.load('./scene-assets/snow-yard.jpg');sky.colorSpace=T.SRGBColorSpace;const beyond=new T.Mesh(new T.PlaneGeometry(6.1,4.7),new T.MeshBasicMaterial({map:sky,color:0xbac5e8}));beyond.position.set(-4.01,2.38,-8.45);scene.add(beyond);
  object('旧窗与窗帘',-3.3,1.08,-4.92,(g,o)=>{for(let x of [-1.56,0,1.56])box(g,x,1.4,0,.08,2.82,.13,dark);for(let y of [0,1.35,2.8])box(g,0,y,0,3.22,.08,.15,dark);box(g,0,-.05,.08,3.48,.13,.46,honey);
  o.panels=[];for(let s of [-1,1]){const curtain=new T.Group();g.add(curtain);curtain.position.set(s*1.65,0,.20);const cloth=new T.PlaneGeometry(1,1,42,46),pos=cloth.attributes.position;
  for(let i=0;i<pos.count;i++){let u=pos.getX(i)+.5,t=pos.getY(i)+.5;let gather=.33+.70*Math.min(1,Math.abs(t-.33)*2.8);

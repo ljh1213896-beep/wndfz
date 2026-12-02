@@ -3,7 +3,8 @@ const loader=new T.TextureLoader(), cache=new Map();
 export function finish(file,tint=0xffffff,repeatX=1,repeatY=1,roughness=.68,metalness=0){
  const key=[file,tint,repeatX,repeatY,roughness,metalness].join('/');
  if(cache.has(key))return cache.get(key);
- const map=file?loader.load('plates/'+file+'.jpg'):null;
+ const fabricOrWood={bouquet:'./scene-assets/printed-cotton.png','oak-patina':'./vendor/summer-field/weathered_planks-diffuse.jpg'};
+ const map=file?loader.load(fabricOrWood[file]??'plates/'+file+'.jpg'):null;
  if(map){map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeatX,repeatY);map.anisotropy=8}
  const m=new T.MeshStandardMaterial({map,color:tint,roughness,metalness,side:T.DoubleSide});cache.set(key,m);return m;
 }

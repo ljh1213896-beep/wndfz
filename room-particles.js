@@ -1,14 +1,16 @@
+import {reachDistance} from './room-reach.js';
 import * as T from 'three';
-import {createSurfaceCloud} from './surface-cloud.js?v=performance-1';
+import {createSurfaceCloud} from './surface-cloud.js?v=rural-wall-hdri-1';
 
 const vertex = /* glsl */`
   attribute vec3 tint;
   attribute float seed;
   attribute float kind;
-  uniform float clock, height, motion, steam, disturbance, impulse, cloudView;
+  uniform float clock, height, motion, steam, disturbance, impulse, cloudView, regularNight;
   uniform vec3 cursorOrigin, cursorDirection, burstOrigin;
   varying vec3 vTint;
   varying float opacity;
+  varying float glint;
 
   void main() {
     float phase = seed * 40.0;
@@ -16,15 +18,30 @@ const vertex = /* glsl */`
     vec3 p = position;
     vec3 flow = vec3(sin(.68*t + phase), cos(.47*t + phase*1.94), sin(.57*t - phase*1.52));
     bool vapor = kind > 1.5;
-    p += flow * (vapor ? -.072 : .088);
+    vTint = tint;
+    glint = 0.0;
     float strength = disturbance;
     if (vapor) {
+      p -= flow*.072;
       float rise = fract(clock * .52 + seed);
       p += vec3(sin(phase) * rise * .079, rise * .34, cos(phase) * rise * .066);
       p.xz += flow.xz * (.012 + rise * .022);
       opacity = steam * smoothstep(0.0,.19,rise) * (1.0-rise) * .28;
     } else {
-      opacity = mix(.13,.25,cloudView) * (.53 + .47*sin(phase + t*.7));
+      float driftTime = t*.58;
+      p += vec3(sin(.61*driftTime+phase),cos(.43*driftTime+phase*1.94),
+        sin(.55*driftTime-phase*1.52))*vec3(.095,.14,.095);
+      float breath = .5+.5*sin(phase+driftTime*.84);
+      float haze = regularNight*cloudView;
+      opacity = mix(.13,.31,cloudView)*(.28+.58*breath);
+      float flicker = breath*breath*breath;
+      glint = step(.90,seed)*haze*flicker;
+      opacity += haze*.07*breath + glint*.17;
+      // A few blue or lavender flecks catch the light among the amber dust.
+      float coolFleck = step(.978,seed)*haze;
+      vec3 cool = mix(vec3(.22,.63,.76),vec3(.58,.34,.72),step(.989,seed));
+      vTint *= mix(vec3(1.03,.94,.87),vec3(.96,1.02,1.07),fract(seed*23.0));
+      vTint = mix(vTint,cool,coolFleck*.72);
     }
     vec3 cursor = cursorOrigin + cursorDirection * max(0.0, dot(p - cursorOrigin, cursorDirection));
     vec3 offset = p - cursor;
@@ -34,10 +51,10 @@ const vertex = /* glsl */`
     p += normalize(p - burstOrigin + vec3(.0001)) * (1.0-smoothstep(.0,1.13,pulse)) * impulse * motion * .22;
     vec4 eye = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * eye;
-    float size = vapor ? 34.0 : 7.3 * (.65 + seed*.59);
-    gl_PointSize = clamp(size * height / 1080.0 / max(.45,-eye.z), .8, vapor ? 26.0 : 4.6);
+    float size = vapor ? 34.0 : 7.3 * (.65 + seed*.59) * (1.0+glint*.85);
+    gl_PointSize = clamp(size * height / 1080.0 / max(.45,-eye.z), .8, vapor ? 26.0 : 4.6+glint*2.8);
     opacity *= smoothstep(.28,.65,-eye.z);
-    vTint = tint * (1.0 + .4 * strength * (1.0-smoothstep(.05,.45,d)));
+    vTint *= 1.0 + .4 * strength * (1.0-smoothstep(.05,.45,d));
   }
 `;
 
@@ -47,11 +64,16 @@ const fragment = /* glsl */`
   uniform bool hasRoomDepth;
   varying vec3 vTint;
   varying float opacity;
+  varying float glint;
   void main() {
     if (hasRoomDepth && gl_FragCoord.z > texture2D(roomDepth, gl_FragCoord.xy/viewport).x + .000045) discard;
-    float falloff = 1.0-smoothstep(.04,.5,length(gl_PointCoord-.5));
-    if (falloff*opacity < .004) discard;
-    gl_FragColor = vec4(vTint, falloff*falloff*opacity);
+    vec2 xy = abs(gl_PointCoord-.5);
+    float falloff = 1.0-smoothstep(.04,.5,length(xy));
+    float ray = (1.0-smoothstep(.0,.075,min(xy.x,xy.y))) *
+      (1.0-smoothstep(.05,.43,max(xy.x,xy.y)));
+    float alpha = (falloff*falloff+glint*ray*.26)*opacity;
+    if (alpha < .004) discard;
+    gl_FragColor = vec4(vTint, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -60,11 +82,14 @@ const fragment = /* glsl */`
 export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotion, compact) {
   let modeTarget = reducedMotion ? 0 : 1;
   const uniforms = {
+    daylight: {value: 0},
+    regularNight: {value: 0},
     clock: {value: 0}, height: {value: 1080}, motion: {value: reducedMotion ? .22 : 1},
     roomDepth: {value: depth ?? null}, hasRoomDepth: {value: !!depth},
     surfaceColor: {value: surfaceColor ?? null}, hasSurfaceColor: {value: !!surfaceColor},
     viewport: {value: new T.Vector2(1920, 1080)}, steam: {value: 0}, disturbance: {value: 0},
     impulse: {value: 0}, sweep: {value: 1}, arrival: {value: 1}, cloudView: {value: modeTarget},
+    interactionGlow: {value: new Float32Array(32)},
     roomCenter: {value: new T.Vector3()}, burstOrigin: {value: new T.Vector3()},
     cursorUv: {value: new T.Vector2(.5, .5)}, cursorFlow: {value: new T.Vector2()},
     inverseProjection: {value: new T.Matrix4()},
@@ -79,9 +104,10 @@ export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotio
   let steamTarget = 0;
   const cursorUv = new T.Vector2(), flow = new T.Vector2();
   let showCloud = !!modeTarget, pointerInside = false;
+  let interactionItems = [];
 
   return {
-    setRoom(model, view, tea, objects) {
+    setRoom(model, view, tea, objects, items) {
       let state = Math.round(view.eye[0] * 100) >>> 0;
       function rng() {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -94,7 +120,7 @@ export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotio
         seeds.push(rng());
         kinds.push(type);
       }
-      const tint = new T.Color('#ecc185');
+      const tint = new T.Color('#efcf9d');
       for (const lamp of view.lamps) {
         for (let i = 0; i < 100; i++) {
           const h = rng(), angle = rng() * Math.PI * 2, radius = Math.sqrt(rng()) * h * .69;
@@ -122,11 +148,18 @@ export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotio
       uniforms.roomCenter.value.fromArray(view.target);
       pointerInside = false;
       uniforms.cursorFlow.value.set(0, 0);
-      cloud.setRoom(model, view, objects, rng);
+      uniforms.interactionGlow.value.fill(0);
+      cloud.setRoom(model, view, objects, items.map(item => item.object), rng);
+      interactionItems = items;
     },
     sync(camera) {
       uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse);
-      if (showCloud) cloud.sync();
+      for (let i = 0; i < interactionItems.length; i++) {
+        const {point, reach} = interactionItems[i];
+        const distance=reachDistance(camera.position,point);
+        uniforms.interactionGlow.value[i + 1] = .08 + .92 * T.MathUtils.smoothstep(distance, reach * .60, reach * 1.55);
+      }
+      if (showCloud || interactionItems.length) cloud.sync();
     },
     resize(size) {
       uniforms.viewport.value.copy(size);
@@ -158,7 +191,8 @@ export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotio
       modeTarget = uniforms.cloudView.value = 0;
       uniforms.arrival.value = uniforms.sweep.value = 1;
       showCloud = false;
-      cloud.show(false, true);
+      interactionItems = [];
+      cloud.show(false, true, false);
     },
     setMode(value) {
       modeTarget = Number(value);
@@ -167,9 +201,11 @@ export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotio
     },
     get presentation() { return uniforms.cloudView.value; },
     get active() {
-      return !!(modeTarget || showCloud || steamTarget || uniforms.steam.value > .002);
+      return !!(modeTarget || showCloud || (!reducedMotion && interactionItems.length) || steamTarget || uniforms.steam.value > .002);
     },
-    update(dt) {
+    update(dt, lighting) {
+      uniforms.daylight.value = Number(lighting.daylight);
+      uniforms.regularNight.value = Number(lighting.regularNight);
       uniforms.clock.value += dt;
       uniforms.disturbance.value = T.MathUtils.damp(uniforms.disturbance.value, pointerInside ? 1 : 0, 6.5, dt);
       uniforms.cursorFlow.value.multiplyScalar(Math.exp(-dt * 3.1));
@@ -182,7 +218,7 @@ export function createRoomParticles(overlay, {depth, surfaceColor}, reducedMotio
       style.value = T.MathUtils.damp(style.value, modeTarget, 8.5, dt);
       if (Math.abs(style.value-modeTarget) < .003) style.value = modeTarget;
       showCloud = style.value > 0;
-      cloud.show(showCloud, style.value < .5);
+      cloud.show(showCloud, style.value < .5, interactionItems.length > 0 && style.value < 1);
       if (showCloud && !previous) cloud.sync();
     },
   };

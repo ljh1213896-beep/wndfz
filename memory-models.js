@@ -74,19 +74,35 @@ export function createPaperCrane(color, emissiveIntensity = .055) {
   function fold(parent, positions, material = front) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(positions.flat(), 3));
+    geometry.setAttribute('uv', new T.Float32BufferAttribute(positions.flatMap(([x,y,z])=>[x*1.15+.5,z*.92+y*.40+.43]),2));
     geometry.computeVertexNormals();
     return mesh(parent, geometry, material, 0, 0, 0);
   }
-  const a = [0, .04, .16], b = [0, .09, -.20], c = [.075, 0, 0], d = [-.075, 0, 0];
-  fold(group, [a, b, c], crease);
-  fold(group, [b, a, d], crease);
-  group.userData.wings = [
-    fold(group, [a, c, [.38, .24, -.11]]),
-    fold(group, [d, a, [-.38, .24, -.11]]),
-  ];
-  fold(group, [a, [0, .32, .28], c]);
-  fold(group, [[0, .32, .28], [0, .24, .40], [.018, .23, .25]], crease);
-  fold(group, [b, d, [0, .26, -.39]]);
+  const breast=[0,.065,.16], spine=[0,.155,.015], vent=[0,-.04,.02], tailBase=[0,.065,-.21];
+  const cream=front, shadow=crease;
+  for (const side of [-1,1]) {
+    const shoulder=[side*.074,.015,.035], hip=[side*.052,.016,-.11];
+    fold(group,[breast,shoulder,spine,spine,shoulder,hip,spine,hip,tailBase],cream);
+    fold(group,[breast,vent,shoulder,vent,hip,shoulder,tailBase,hip,vent],shadow);
+  }
+  group.userData.wings=[-1,1].map(side=>{
+    const pivot=new T.Group();
+    group.add(pivot);
+    const root=[0,.11,.075], back=[0,.065,-.16], tip=[side*.52,.04,-.075];
+    const creaseTip=[side*.37,-.015,-.205], leading=[side*.31,.057,.11];
+    fold(pivot,[root,leading,tip,root,tip,back],cream);
+    fold(pivot,[back,tip,creaseTip,back,creaseTip,[side*.135,-.008,-.16]],shadow);
+    return pivot;
+  });
+  const rise=[-.015,.292,.262], brow=[.016,.331,.328], point=[.027,.232,.502], jaw=[.017,.260,.349];
+  for (const side of [-1,1]) {
+    const cheek=[side*.031,.263,.271], base=[side*.057,.013,.113];
+    const temple=[.010+side*.029,.306,.310];
+    fold(group,[breast,base,rise,base,cheek,rise,rise,cheek,brow,brow,cheek,jaw],side<0?shadow:cream);
+    fold(group,[brow,temple,point,temple,jaw,point],side<0?shadow:cream);
+  }
+  const tail=[0,.235,-.435];
+  fold(group,[tailBase,[-.052,.028,-.134],tail,tailBase,tail,[.052,.028,-.134]],cream);
   return group;
 }
 
