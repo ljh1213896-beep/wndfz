@@ -60,7 +60,7 @@ function mark(a,b){
 canvas.addEventListener('pointerdown',e=>{
   if(pointer!==null||e.button!==0||submitted)return;
   e.preventDefault();
-  pointer=e.pointerId;canvas.setPointerCapture(pointer);
+  pointer=e.pointerId;if(e.pointerType!=='gesture')canvas.setPointerCapture(pointer);
   history.push({image:ctx.getImageData(0,0,width,height),marked});
   if(history.length>13)history.shift();
   last=point(e);mark(last,last);marked=true;refresh();

@@ -1,4 +1,5 @@
 import {musicMuted, setMusicMuted} from './experience-settings.js';
+import {installRoomHandInput} from './room-hand-input.js?v=subtitle-1';
 
 export function createExperienceShell(gate) {
   const settings = document.querySelector('#experience-settings');
@@ -8,6 +9,14 @@ export function createExperienceShell(gate) {
   const notice = settings.querySelector('[role="status"]');
   const connected = new WeakSet();
   let frame, active = false, wasFullscreen = false, lastFocus;
+  window.warmHouseGestureShell = true;
+  const hands = installRoomHandInput({
+    route: () => ({
+      document: settings.open ? document : frame?.contentDocument || document,
+      subtitlesDocument: settings.open ? frame?.contentDocument : null,
+      paused: settings.open,
+    }),
+  });
 
   function sync() {
     music.textContent = musicMuted() ? '开启音乐' : '关闭音乐';
@@ -110,6 +119,7 @@ export function createExperienceShell(gate) {
 
   function exitGame() {
     active = false;
+    hands?.stop();
     settings.close();
     frame?.remove();
     lastFocus = null;

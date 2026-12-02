@@ -59,7 +59,7 @@ async function renderFrame(t, { width, height, tilesX = 1, tilesY = 1, toScreen 
 import {heightAt} from './world/layout.js';
 const origin=[89,heightAt(89,62)+1.55,62];
 let yaw=-2.23, pitch=.065,drag=false,t=0,last=performance.now();
-canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId);};
+canvas.onpointerdown=e=>{drag=true;if(e.pointerType!=='gesture')canvas.setPointerCapture(e.pointerId);};
 canvas.onpointermove=e=>{if(drag){yaw-=e.movementX*.003;pitch=Math.max(-.5,Math.min(.55,pitch-e.movementY*.003));}};
 canvas.onlostpointercapture=()=>drag=false;
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')yaw-=.055;if(e.key==='ArrowRight')yaw+=.055;});

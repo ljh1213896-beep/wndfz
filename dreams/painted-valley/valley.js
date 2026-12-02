@@ -2,20 +2,25 @@ import * as T from 'three';
 import {makePrince} from '../song-forest/landscape.js?v=storybook-prince-1';
 
 const canvas=document.querySelector('#valley');
-const hint=document.querySelector('#hint');
+const hint=document.querySelector('#narration');
 const follow=document.querySelector('#follow');
 const collect=document.querySelector('#pinwheel');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.4));
 renderer.toneMapping=T.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.30;
+renderer.toneMappingExposure=1.15;
 const scene=new T.Scene();
-scene.background=new T.Color(0xb5d6d3);
-scene.fog=new T.FogExp2(0xc6d6bc,.016);
-scene.add(new T.HemisphereLight(0xe6f4e9,0x7e8058,2.2));
-const sun=new T.DirectionalLight(0xffdeb0,2.2);
+const nightSky=new T.Color(0x12122f),twilightSky=new T.Color(0x353052);
+const nightFog=new T.Color(0x29214d),twilightFog=new T.Color(0x5c405e);
+const nightLight=new T.Color(0xaba8ff),twilightLight=new T.Color(0xffb680);
+const nightAmbient=new T.Color(0x8585f0),twilightAmbient=new T.Color(0xb0a0e9);
+scene.background=nightSky.clone();
+scene.fog=new T.FogExp2(nightFog,.026);
+const ambient=new T.HemisphereLight(nightAmbient,0x503471,2.05);
+scene.add(ambient);
+const sun=new T.DirectionalLight(nightLight,1.65);
 sun.position.set(-9,14,-5);scene.add(sun);
-const fill=new T.DirectionalLight(0xd2e6e9,.55);
+const fill=new T.DirectionalLight(0x778fe8,.44);
 fill.position.set(4,7,9);scene.add(fill);
 
 function seeded(seed){
@@ -33,18 +38,18 @@ function paint(background,lights){
   texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=4;
   return texture;
 }
-const meadow=paint('#a8b384',['#6f845c26','#d3cd8d35','#71956a40','#ede4b326']);
+const meadow=paint('#9b96c4',['#342e751f','#c6b0e244','#7782ad40','#d9c3e42a']);
 meadow.repeat.set(19,19);
-const clay=paint('#d2bf90',['#846f5030','#e8dbb665','#cbb48053','#9b89672b']);
-const iron=paint('#877d74',['#564c4831','#ab9b8641','#9c80753d']);
-const milky=paint('#ddd2aa',['#a498713e','#fff0bf62','#e7d4b559']);
-const earth=paint('#c8ad80',['#927b5732','#94744526','#e2cc9f54']);
+const clay=paint('#a68fb6',['#54375130','#e8bcba45','#cba8b853','#7e5b982b']);
+const iron=paint('#73649b',['#362e6a31','#ab8db141','#8b70a83d']);
+const milky=paint('#e0b7be',['#8d698a3e','#f9dbca62','#e8a5ad59']);
+const earth=paint('#ccafd3',['#71609b32','#9476a226','#ecd3d754']);
 earth.repeat.set(1,15);
 const plaster=new T.MeshStandardMaterial({map:milky,color:0xefdcad,roughness:.93});
 const lintel=new T.MeshStandardMaterial({map:iron,color:0x715e4a,roughness:.87});
-const tile=new T.MeshStandardMaterial({map:iron,color:0x6f7775,roughness:.91});
-const wood=new T.MeshStandardMaterial({map:clay,color:0x977049,roughness:.91});
-const dark=new T.MeshStandardMaterial({color:0x545949,roughness:.93});
+const tile=new T.MeshStandardMaterial({map:iron,color:0x5c5190,roughness:.91});
+const wood=new T.MeshStandardMaterial({map:clay,color:0x76629a,roughness:.91});
+const litWindow=new T.MeshStandardMaterial({color:0xffbe64,emissive:0xff9944,emissiveIntensity:.85,roughness:.9});
 const amber=new T.MeshBasicMaterial({color:0xf8c66c});
 function mesh(geometry,material,root=scene,x=0,y=0,z=0){
   const item=new T.Mesh(geometry,material);
@@ -60,7 +65,7 @@ function hill(x,z){
 }
 const terrain=new T.PlaneGeometry(151,156,138,135).rotateX(-Math.PI/2).translate(0,0,-54);
 const p=terrain.attributes.position,tints=[];
-const leaf=new T.Color(0x87a677),grass=new T.Color(0xc2bb79);
+const leaf=new T.Color(0x4657a1),grass=new T.Color(0x8581c6);
 for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i);
   p.setY(i,hill(x,z));
@@ -73,7 +78,7 @@ const pp=footpath.attributes.position,colors=[];
 for(let i=0;i<pp.count;i++){
   const x=pp.getX(i),z=pp.getZ(i),cx=pathX(z)+x*(.96+.085*Math.sin(z*.8));
   pp.setXYZ(i,cx,hill(cx,z)+.038,z);
-  new T.Color(Math.abs(x)>1.25?0xd1c697:0xeed8a3).toArray(colors,colors.length);
+  new T.Color(Math.abs(x)>1.25?0x7465a0:0xb1a1ca).toArray(colors,colors.length);
 }
 footpath.setAttribute('color',new T.Float32BufferAttribute(colors,3));footpath.computeVertexNormals();
 mesh(footpath,new T.MeshStandardMaterial({map:earth,vertexColors:true,roughness:1,side:T.DoubleSide}));
@@ -106,7 +111,7 @@ function house(x,z,size,tone){
   mesh(new T.BoxGeometry(.075,.69,.08),new T.MeshStandardMaterial({color:0x9c5b45}),home,.44,1.03,1.35);
   for(const windowX of [-1.22,1.22]){
     mesh(new T.BoxGeometry(.68,.58,.062),lintel,home,windowX,1.24,1.31);
-    mesh(new T.BoxGeometry(.51,.42,.064),dark,home,windowX,1.24,1.344);
+    mesh(new T.BoxGeometry(.51,.42,.064),litWindow,home,windowX,1.24,1.344);
     mesh(new T.BoxGeometry(.049,.43,.076),wood,home,windowX,1.24,1.38);
     mesh(new T.BoxGeometry(.54,.049,.076),wood,home,windowX,1.24,1.38);
     mesh(new T.BoxGeometry(.72,.075,.14),wood,home,windowX,.943,1.342);
@@ -119,7 +124,7 @@ house(7.2,-42.3,.83,0xf4dda9);
 house(-8.1,-42,.81,0xe7d4b4);
 house(-1,-49,.89,0xe2c795);
 
-const branchMat=new T.MeshStandardMaterial({map:clay,color:0x776e4a,roughness:1,flatShading:true});
+const branchMat=new T.MeshStandardMaterial({map:clay,color:0x77628e,roughness:1,flatShading:true});
 const foliageMat=new T.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
 const tops=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),foliageMat,525);
 const tuftGeometry=new T.BufferGeometry();
@@ -149,10 +154,8 @@ const flowers=new T.InstancedMesh(new T.IcosahedronGeometry(.124,0),new T.MeshSt
 const dummy=new T.Object3D();
 const color=(colors,i)=>new T.Color(colors[i%colors.length]);
 let count=0;
-for(let i=0;i<102;i++){
-  const x=(rand()-.5)*63,z=8-rand()*104;
-  if(Math.abs(x-pathX(z))<4.5 || z>-46&&z<-31&&Math.abs(x)<11)continue;
-  const h=1.8+rand()*3.7,y=hill(x,z),angle=rand()*6.28;
+function plantTree(x,z,h,i){
+  const y=hill(x,z),angle=rand()*6.28;
   const stem=mesh(new T.CylinderGeometry(.078,.16,h,7),branchMat,scene,x,y+h*.47,z);
   stem.rotation.z=.075*Math.sin(angle);
   for(let j=0;j<5;j++){
@@ -160,8 +163,16 @@ for(let i=0;i<102;i++){
     dummy.position.set(x+(rand()-.5)*1.4,y+h*.89+rand()*1.2,z+(rand()-.5)*1.3);
     dummy.rotation.set(.2,angle+j,.23);dummy.scale.set(scale,scale*.55,scale*.82);dummy.updateMatrix();
     tops.setMatrixAt(count,dummy.matrix);
-    tops.setColorAt(count++,color([0x577d64,0x71936f,0x6e9366,0x8f9e68,0x9ea676],i+j));
+    tops.setColorAt(count++,color([0x5552a8,0x6959ac,0x4c65b2,0x5d529b,0x8566b7],i+j));
   }
+}
+for(const [x,z,h] of [[-3.8,0,4.7],[4.6,-4.8,5.2],[-4.8,-9,5.8],[4.8,-14,4.6]]) {
+  plantTree(x,z,h,count);
+}
+for(let i=0;i<101;i++){
+  const x=(rand()-.5)*63,z=8-rand()*104;
+  if(Math.abs(x-pathX(z))<4.5 || z>-46&&z<-31&&Math.abs(x)<11)continue;
+  plantTree(x,z,1.8+rand()*3.7,i);
 }
 let stems=0,blooms=0;
 for(let i=0;i<9800;i++){
@@ -171,12 +182,12 @@ for(let i=0;i<9800;i++){
   dummy.position.set(x,hill(x,z),z);
   dummy.rotation.set((rand()-.5)*.33,rand()*6.28,(rand()-.5)*.28);
   dummy.scale.set(.74,height,.83);dummy.updateMatrix();
-  grassTufts.setMatrixAt(stems,dummy.matrix);grassTufts.setColorAt(stems++,color([0x6c9366,0x9fa76f,0x78976a,0xa6ad72],i));
+  grassTufts.setMatrixAt(stems,dummy.matrix);grassTufts.setColorAt(stems++,color([0x5466cb,0x6a63c4,0x4054a2,0x7465af],i));
   if(i%9===0&&blooms<700){
     dummy.position.y+=height*.65;
     dummy.rotation.set(0,i,0);
     dummy.scale.set(.79,.23,.71);dummy.updateMatrix();
-    flowers.setMatrixAt(blooms,dummy.matrix);flowers.setColorAt(blooms++,color([0xe3d48f,0xe5c285,0xf1e4b9,0xd9a18a],i));
+    flowers.setMatrixAt(blooms,dummy.matrix);flowers.setColorAt(blooms++,color([0xf7ae7c,0x9db7ff,0xede0ff,0xe59cc6],i));
   }
 }
 for(const [object,used] of [[tops,count],[grassTufts,stems],[flowers,blooms]]){object.count=used;scene.add(object);}
@@ -187,16 +198,26 @@ function clouds(){
   const circles=[[232,312,91,38],[315,269,109,55],[431,227,102,68],[552,250,120,61],[662,279,99,48],[771,321,82,33]];
   for(const [x,y,w,h] of circles){
     const wash=ctx.createRadialGradient(x,y,10,x,y,w);
-    wash.addColorStop(0,'#fff6ddf5');wash.addColorStop(.7,'#f1e8d684');wash.addColorStop(1,'#f5ebdc00');
+    wash.addColorStop(0,'#8474b18f');wash.addColorStop(.7,'#61538f60');wash.addColorStop(1,'#61538f00');
     ctx.fillStyle=wash;ctx.beginPath();ctx.ellipse(x,y,w,h*1.38,0,0,7);ctx.fill();
   }
   const texture=new T.CanvasTexture(tile);texture.colorSpace=T.SRGBColorSpace;
   for(const [x,y,z,scale] of [[-29,16,-74,32],[3,21,-98,47],[38,18,-69,39],[-9,27,-67,28]]){
-    const card=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false,color:0xfff8e6}));
+    const card=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false,opacity:.56}));
     card.position.set(x,y,z);card.scale.set(scale,scale*.50,1);scene.add(card);
   }
 }
 clouds();
+
+const starPositions=[];
+for(let i=0;i<260;i++){
+  const angle=rand()*Math.PI*2,height=.07+rand()*.68,radius=91;
+  starPositions.push(Math.cos(angle)*radius,height*radius,Math.sin(angle)*radius-20);
+}
+const starGeometry=new T.BufferGeometry();
+starGeometry.setAttribute('position',new T.Float32BufferAttribute(starPositions,3));
+const starMaterial=new T.PointsMaterial({color:0xffe1bd,size:.23,transparent:true,opacity:.84,fog:false,depthWrite:false});
+scene.add(new T.Points(starGeometry,starMaterial));
 
 const endZ=-32,endX=pathX(endZ)+.76;
 const windmill=new T.Group();
@@ -211,6 +232,18 @@ for(let i=0;i<4;i++){
   blade.rotation.z=i*Math.PI/2;
 }
 mesh(new T.SphereGeometry(.065,12,8),amber,sails,0,0,.016);
+const windLight=new T.PointLight(0xffad66,8,9,1.6);
+windLight.position.copy(windmill.position).add(new T.Vector3(0,.45,.36));
+scene.add(windLight);
+const motes=Array.from({length:35},()=>({offset:rand(),side:(rand()-.5)*2.4,height:.16+rand()*.7}));
+const moteGeometry=new T.BufferGeometry();
+const motePositions=new T.BufferAttribute(new Float32Array(motes.length*3),3);
+moteGeometry.setAttribute('position',motePositions);
+const moteCloud=new T.Points(moteGeometry,new T.PointsMaterial({
+  color:0xffdc94,size:.087,transparent:true,opacity:.70,depthWrite:false,
+}));
+moteCloud.frustumCulled=false;
+scene.add(moteCloud);
 const prince=makePrince();scene.add(prince.body);
 const smallShade=document.createElement('canvas');smallShade.width=smallShade.height=64;
 const shadeInk=smallShade.getContext('2d'),shade=shadeInk.createRadialGradient(32,32,2,32,32,31);
@@ -230,7 +263,7 @@ let hasGoal=false,pointerAnchor;
 const travel=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 function hintText(){
   if(finished)return;
-  hint.textContent=near?'拾起门口的纸风车，把这一阵风带回去。':'WASD 行走 · 拖动环顾 · V 切换视角 · T 看傍晚';
+  hint.textContent=near?'拾起门口的纸风车，把这一阵风带回去。':'WASD 行走 · 拖动环顾 · V 切换视角 · T 切换暮色';
 }
 function setAuto(enabled){
   autowalk=enabled;hasGoal=false;
@@ -258,7 +291,7 @@ addEventListener('keyup',event=>held.delete(event.code));
 addEventListener('blur',()=>held.clear());
 canvas.addEventListener('pointerdown',event=>{
   pointerAnchor=[event.clientX,event.clientY,event.clientX,event.clientY];
-  canvas.setPointerCapture(event.pointerId);
+  if(event.pointerType!=='gesture')canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove',event=>{
   if(!pointerAnchor)return;
@@ -282,10 +315,6 @@ function resize(){
 }
 resize();addEventListener('resize',resize);
 let sunAmount=0;
-const daySky=new T.Color(0xb5d6d3),eveningSky=new T.Color(0xd49879);
-const dayFog=new T.Color(0xc6d6bc),eveningFog=new T.Color(0xc49f86);
-const dayLight=new T.Color(0xffebc3),eveningLight=new T.Color(0xffba7a);
-const dayAmbient=new T.Color(0xe6f4e9),eveningAmbient=new T.Color(0xb4c4da);
 const isHeld=(left,right)=>held.has(left)||held.has(right);
 function frame(now){
   const dt=Math.min(.065,(now-last)/1000);last=now;seconds+=dt;gust.value=seconds;
@@ -325,11 +354,17 @@ function frame(now){
   }
   sails.rotation.z=seconds*3.2+.32*Math.sin(seconds*1.3);
   sunAmount+=(Number(evening)-sunAmount)*(1-Math.exp(-2.2*dt));
-  scene.background.copy(daySky).lerp(eveningSky,sunAmount);
-  scene.fog.color.copy(dayFog).lerp(eveningFog,sunAmount);
-  sun.color.copy(dayLight).lerp(eveningLight,sunAmount);
-  sun.intensity=2.25-sunAmount*.86;
-  scene.children.find(child=>child.isHemisphereLight).color.copy(dayAmbient).lerp(eveningAmbient,sunAmount);
+  scene.background.copy(nightSky).lerp(twilightSky,sunAmount);
+  scene.fog.color.copy(nightFog).lerp(twilightFog,sunAmount);
+  sun.color.copy(nightLight).lerp(twilightLight,sunAmount);
+  ambient.color.copy(nightAmbient).lerp(twilightAmbient,sunAmount);
+  starMaterial.opacity=.84-sunAmount*.52;
+  motes.forEach(({offset,side,height},index)=>{
+    const z=1-33*((offset+seconds*.07)%1);
+    const x=pathX(z)+side+Math.sin(seconds*1.8+index)*.32;
+    motePositions.setXYZ(index,x,hill(x,z)+height,z);
+  });
+  motePositions.needsUpdate=true;
   const sx=Math.sin(azimuth),cz=Math.cos(azimuth);
   prince.body.visible=!firstPerson;
   shadow.visible=!firstPerson;

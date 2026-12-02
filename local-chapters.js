@@ -1,4 +1,4 @@
-import {chapterIntro} from './chapter-lines.js?v=paper-chapters-1';
+import {chapterIntro} from './chapter-lines.js?v=ring-return-1';
 
 const originals = {
   fan: {url:'./dreams/painted-valley/',label:'到屋檐下拾起纸风车'},
@@ -11,7 +11,7 @@ const originals = {
   dream: {url:'./dreams/dream/',label:'移动鼠标转头 · W 或 ↑ 跟着金色蝴蝶 · 触屏按住前行'},
   paper: {url:'./papertrails/story.html?hint=0&mute=1&v=native-seasons-1',label:'沿折痕穿过四季，走进亮灯的房子'},
   nightlight: {url:'./firefly-jar/house.html?webgl&autostart&house-story', label:'走近萤火，捉进玻璃罐'},
-  toy: {url:'./threejs/water-ring-toss-game/story.html', goal:2, label:'按左右气泵或 Q / E，让彩环从针尖落下', done:'把掌机放回桌上'},
+  toy: {url:'./threejs/water-ring-toss-game/story.html', goal:2, label:'按左右气泵或 Q / E，让彩环从针尖落下'},
 };
 
 export function localChapter(dialog,id,end,signal,reveal,intro) {
@@ -51,7 +51,7 @@ export function localChapter(dialog,id,end,signal,reveal,intro) {
     if(id==='dream'){if(introFinished)startDream();}
     else {
       message.hidden=false;
-      if (config.done && !config.goal) button.hidden=false;
+      if (config.done) button.hidden=false;
       releaseHint();
     }
   }
@@ -77,23 +77,32 @@ export function localChapter(dialog,id,end,signal,reveal,intro) {
   if (config.done) {
     button.textContent=config.done;
     button.hidden=true;
-    button.onclick=()=>{if(config.goal ? progress>=config.goal : ready)end(true);};
+    button.onclick=()=>{if(ready)end(true);};
     controls.append(button);
   }
+  function returnAfterCaption() {
+    if(returning || signal.aborted)return;
+    returning=true;
+    exit.hidden=true;
+    void intro.then(()=>chapterIntro(dialog,id+'-return',signal,{fade:false})).then(()=>{
+      if(!signal.aborted)end(true);
+    });
+  }
   function update(n) {
-    if (!Number.isInteger(n) || n<progress) return;
+    if (!Number.isInteger(n) || n<progress || returning) return;
     progress=Math.min(config.goal,n);
     message.textContent=config.label+' · '+progress+' / '+config.goal;
-    button.hidden=progress<config.goal;
+    if(progress===config.goal)returnAfterCaption();
   }
   async function showCeiling(){
     if(dialog.classList.contains('ceiling-blend'))return;
     dialog.classList.add('ceiling-blend');
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 2000 : 4600;
     reveal?.();
-    const fade=dialog.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-in-out',fill:'forwards'});
-    signal.addEventListener('abort',()=>fade.cancel(),{once:true});
-    await fade.finished.catch(()=>{});
+    const fades = [frame, dialog.querySelector('header'), dialog.querySelector('section')].map(element =>
+      element.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-in-out',fill:'forwards'}));
+    signal.addEventListener('abort',()=>fades.forEach(fade=>fade.cancel()),{once:true});
+    await Promise.allSettled(fades.map(fade=>fade.finished));
     if(!signal.aborted)end(true);
   }
   window.addEventListener('message',event=>{
@@ -117,12 +126,8 @@ export function localChapter(dialog,id,end,signal,reveal,intro) {
       end(true);
       return;
     }
-    if((foundCrown||foundWindmill||walkedHome) && !returning){
-      returning=true;
-      exit.hidden=true;
-      chapterIntro(dialog,id+'-return',signal,{fade:false}).then(()=>{
-        if(!signal.aborted)end(true);
-      });
+    if(foundCrown||foundWindmill||walkedHome){
+      returnAfterCaption();
     } else if(id==='nightlight' && event.data.type==='ending')exit.hidden=true;
     else if(id==='nightlight' && event.data.type==='ceiling')showCeiling();
     else if(event.data.type==='ready')enter();

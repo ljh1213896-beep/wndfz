@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {chapterIntro} from './chapter-lines.js?v=paper-chapters-1';
-import {localChapter} from './local-chapters.js?v=native-seasons-1';
+import {localChapter} from './local-chapters.js?v=ring-return-1';
 import {illustratedChapter} from './illustrated-chapters.js?v=route-audit-2';
 import {RGBELoader} from './vendor/RGBELoader.js';
-import {marbleTray,flowerWindow} from './tabletop-chapters.js?v=wood-maze-1';
+import {marbleTray,flowerWindow} from './tabletop-chapters.js?v=tray-clearance-1';
 
 let environment;
 function reflectionMap(){

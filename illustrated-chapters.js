@@ -36,7 +36,7 @@ export function illustratedChapter(dialog,id,leave,signal){
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   listen(surface,'pointerdown',e=>{
     if(!view || finished)return;
-    const [x,y]=point(e);surface.setPointerCapture(e.pointerId);
+    const [x,y]=point(e);if(e.pointerType!=='gesture')surface.setPointerCapture(e.pointerId);
     if(id==='boots'){
       const target=pools[cleared];if(target && Math.hypot((x-target[0])/ .12,(y-target[1])/ .12)<1)puddle();
     }else if(id==='tea')previous=[x,y];

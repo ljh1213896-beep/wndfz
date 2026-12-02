@@ -6,7 +6,7 @@ import {loadPreview} from './preview-glb.js?v=production-preload-1';
 import {createContactShading, createPreviewLighting} from './preview-lighting.js?v=rural-wall-hdri-1';
 import {alignRoomPlants, createRoomScreens} from './room-screens.js?v=route-audit-1';
 import {createRoomParticles} from './room-particles.js?v=rural-wall-hdri-1';
-import {createChildhoodGames} from './childhood-games.js?v=native-seasons-1';
+import {createChildhoodGames} from './childhood-games.js?v=chapter-fixes-1';
 import {loadToy} from './pocket-toy.js?v=meadow-2';
 import {createMemoryFlow} from './memory-flow.js';
 import {createRoomInteractions} from './room-interactions.js?v=experience-1';
@@ -14,6 +14,7 @@ import {createRoomGuide} from './room-guide.js?v=walking-dev-1';
 import {createRoomRain} from './room-rain.js?v=rain-track-1';
 import {loadCredits, startCredits} from './film-credits.js?v=experience-1';
 import {experienceCommand} from './experience-settings.js';
+import {installRoomHandInput} from './room-hand-input.js?v=subtitle-1';
 
 const query = new URLSearchParams(location.search);
 const kind = query.get('scene');
@@ -641,6 +642,49 @@ async function open() {
     canvas.dataset.cursorObject = actions.permits(item) ? item.id : '';
     return item;
   }
+  const handPoint = new T.Vector2();
+  const handRay = new T.Raycaster();
+  let handLook;
+  const objectPanel = document.querySelector('#room-tools');
+  window.warmHouseHandAim = (state, overCanvas) => {
+    if (!state || viewer.dataset.ready !== 'true' || locked() || settingsOpen || !transition.hidden ||
+        renderedView.open || chapters.open || !objectPanel.hidden || press) {
+      handLook = null;
+      return null;
+    }
+    const {x, y, phase, openPalm} = state;
+    if (openPalm && (overCanvas || handLook)) {
+      const palm = state.palm || {x,y};
+      if (!handLook) {
+        motion = null;
+        handLook = palm;
+      } else {
+        const dx = (palm.x-handLook.x)*canvas.clientWidth;
+        const dy = (palm.y-handLook.y)*canvas.clientHeight;
+        if (Math.hypot(dx,dy) > 2.5) {
+          queueLook(dx,dy,.0028);
+          handLook = palm;
+        }
+      }
+      return {hint:'张掌移动来环顾，收掌停止。'};
+    }
+    handLook = null;
+    if (!overCanvas) return null;
+    handPoint.set(x * 2 - 1, 1 - y * 2);
+    camera.updateMatrixWorld();
+    handRay.setFromCamera(handPoint, camera);
+    const item = actions.targetAt(handRay.ray, camera.position);
+    const target = actions.permits(item);
+    const triggered = target && phase === 'down' && actions.interact(item, handRay.ray, true);
+    if (triggered) {
+      particles.pulse(item.point);
+      invalidate();
+    }
+    return {target, triggered, cursorTheme: target ? item.id : undefined, hint:target
+      ? '捏合操作「'+item.label+'」。'
+      : '张掌环顾，靠近物件后用食指指向并捏合。'};
+  };
+  if (window === parent || !parent.warmHouseGestureShell) installRoomHandInput({toolbar});
   document.addEventListener('pointerlockerror', () => updateLookHint(true));
   document.addEventListener('pointerlockchange', () => {
     const engaged = locked();

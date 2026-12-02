@@ -27,9 +27,11 @@
 <tr><th scope="row">玻璃弹珠<small>城镇一</small></th><td><button data-game="marble">试玩这段回忆</button><p>拖动或用方向键倾斜木盘，绕开两个小洞，把蓝玻璃珠送进黄铜环。</p></td><td>双手端平木盘，等玻璃珠滚过那道亮边。</td><td>Matter.js 0.20.0 本地物理引擎、项目玻璃珠模型<small>案例参考 · <a href="https://threejs.cc/en/item/tilt-labyrinth-threejs/" target="_blank" rel="noreferrer">Tilt Labyrinth</a> · 倾斜迷宫</small></td></tr>
 <tr><th scope="row">发条汽车<small>城镇二</small></th><td><span class="state e">房间内互动</span><p>给车上弦三次、松手放车。车轮按路程转动，小车在桌边内减速停住。</p></td><td>小时候把课桌当街道。发条用尽、车仍停在原地，保留这一次游戏的痕迹。</td><td>已有车模、发条、轮胎转动、桌边检测与减速<small>案例参考 · <a href="https://threejs.cc/en/item/x-archive-auth-2086816787283222759-fe5be7a8/" target="_blank" rel="noreferrer">Doopies Line Rider</a> · 桌面路线</small></td></tr><tr><th scope="row">书桌电脑<small>城镇二</small></th><td><button data-game="computer">试玩这段回忆</button><p>启动微型太阳系，走到飞船旁，可以登船继续探索。</p></td><td>小时候的一台电脑，装得下整个宇宙。</td><td><a href="https://patch.gg/blendi/solar">Solar</a><small>本地改编与资源</small></td></tr></tbody></table></section></main><dialog id="childhood-game" aria-label="童年物件的回忆"><canvas aria-label="可操作的三维回忆"></canvas><header><button type="button">回到房间</button></header><section><p role="status"></p><footer></footer></section></dialog>
 <script type="module">
-import {createChildhoodGames} from './childhood-games.js?v=native-seasons-1';
+import {createChildhoodGames} from './childhood-games.js?v=chapter-fixes-1';
+import {installRoomHandInput} from './room-hand-input.js?v=subtitle-1';
+if (window === parent || !parent.warmHouseGestureShell) installRoomHandInput();
 const games=createChildhoodGames(document.querySelector('dialog'));
 for(const b of document.querySelectorAll('[data-game]')) b.onclick=()=>games.show(b.dataset.game,done=>document.querySelector('#result').textContent=done?'已完成这段回忆':'');
 document.querySelector('dialog header button').textContent='返回目录';
-</script><script type="module" data-scene-cursor="selection" src="./scene-cursor.js?v=2"></script>
+</script><script type="module" data-scene-cursor="selection" src="./scene-cursor.js?v=themed-hands-1"></script>
 </body></html>

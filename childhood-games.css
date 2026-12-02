@@ -18,7 +18,7 @@
 #childhood-game .sleep-caption.visible{opacity:1}
 #childhood-game header{z-index:3}
 
-#childhood-game.ceiling-blend::backdrop {background:transparent}
+#childhood-game.ceiling-blend, #childhood-game.ceiling-blend::backdrop {background:transparent}
 
 .chapter-intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;text-wrap:balance;padding:2.2em max(1.4em,calc((100vw - 38em)/2));background:#080807;color:#f3ead3;font:clamp(17px,2.2vw,27px)/1.8 "Songti SC","SimSun",serif;letter-spacing:.10em}
 .chapter-intro ~ header {z-index:61}

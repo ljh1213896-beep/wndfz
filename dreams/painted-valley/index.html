@@ -4,17 +4,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>手绘山谷 · 温暖的房子</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./valley.css">
+<link rel="stylesheet" href="../song-forest/forest.css">
+<style>#valley{cursor:grab}#valley:active{cursor:grabbing}</style>
 <script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js"}}</script>
 <body>
 <canvas id="valley" aria-label="小王子穿过手绘山谷"></canvas>
 <header><h1>手绘山谷</h1></header>
 <main>
-  <p id="hint" role="status">沿着土路，把风追到屋檐下。</p>
+  <p id="narration" role="status">沿着土路，把风追到屋檐下。</p>
   <button id="follow" type="button">迎风向前</button>
   <button id="pinwheel" type="button" hidden>拾起纸风车</button>
 </main>
-<script type="module" src="./valley.js"></script>
-<script type="module" data-scene-cursor="fan" src="../../scene-cursor.js?v=2"></script>
+<script type="module" src="./valley.js?v=forest-style-1"></script>
+<script type="module" data-scene-cursor="fan" src="../../scene-cursor.js?v=themed-hands-1"></script>
 </body>
 </html>

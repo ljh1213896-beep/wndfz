@@ -773,4 +773,4 @@ SI.wav=async()=>{const sr=48000,oc=new OfflineAudioContext(2,sr*time|0,sr),a=mkA
  const u=new Uint8Array(dv.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 resize();step(1/60);SI.ready=true;if(parent!==window)parent.postMessage({chapter:'crane',type:'flight-ready'},location.origin);
 if(!HARN)requestAnimationFrame(loop);
-</script></body></html>
+</script><script type="module" data-scene-cursor="crane" src="../../scene-cursor.js?v=themed-hands-1"></script></body></html>

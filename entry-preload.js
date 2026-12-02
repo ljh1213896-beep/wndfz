@@ -1,5 +1,5 @@
 import {cacheName} from './entry-preload-cache.js';
-import {createExperienceShell} from './experience-shell.js?v=4';
+import {createExperienceShell} from './experience-shell.js?v=subtitle-1';
 
 async function openCache() {
   if (!navigator.serviceWorker || !window.caches) throw new Error('Preload cache unavailable');

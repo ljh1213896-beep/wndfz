@@ -61,7 +61,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
 const role = document.querySelector('script[data-scene-cursor]')?.dataset.sceneCursor;
 const room = new URLSearchParams(location.search).get('scene');
 
-if (mouse.matches && role !== 'hidden') mountCursor();
+if (role && role !== 'hidden') mountCursor();
 
 function mountCursor() {
   const canvas = document.createElement('canvas');
@@ -86,9 +86,10 @@ function mountCursor() {
 
   const particles = [];
   const nativeCursors = new Set(['none','text','vertical-text','wait','progress','not-allowed']);
-  let hover, expanded = false, activeTheme, x, y, lastX, lastY, width, height, frame = 0, previous = 0;
+  let hover, source, expanded = false, activeTheme, gestureTheme;
+  let x, y, lastX, lastY, width, height, frame = 0, previous = 0;
   const hoverChanges = new MutationObserver(() => {
-    if (hover && (!hover.isConnected || hover.closest('[data-cursor-hidden]') ||
+    if (source === 'mouse' && hover && (!hover.isConnected || hover.closest('[data-cursor-hidden]') ||
         document.elementFromPoint(x,y) !== hover)) hide();
   });
 
@@ -105,11 +106,12 @@ function mountCursor() {
   }
 
   function currentTheme(target) {
+    if (source === 'gesture' && themes[gestureTheme]) return themes[gestureTheme];
     const chapter = target.closest('dialog[data-chapter][open]')?.dataset.chapter;
     const action = target.closest('[data-action]')?.dataset.action;
     if (themes[chapter || action]) return themes[chapter || action];
     if (target.closest('#music-player')) return themes.music;
-    if (target.id === 'preview-canvas') {
+    if (target.id === 'preview-canvas' && source === 'mouse') {
       const item = target.dataset.cursorObject;
       if (themes[item]) return themes[item];
     }
@@ -127,7 +129,7 @@ function mountCursor() {
   function hide() {
     hoverChanges.disconnect();
     hover?.classList.remove('scene-cursor-over');
-    hover = null;
+    hover = source = gestureTheme = null;
     particles.length = 0;
     lastX = lastY = undefined;
     if (frame) cancelAnimationFrame(frame);
@@ -142,6 +144,8 @@ function mountCursor() {
       hide();
       return;
     }
+    if (source === 'gesture') hide();
+    source = 'mouse';
     const changed = hover !== target;
     if (changed) {
       hoverChanges.disconnect();
@@ -155,6 +159,18 @@ function mountCursor() {
       hover.classList.add('scene-cursor-over');
       expanded = cursor === 'pointer' || Boolean(target.closest('button:not(:disabled), a[href], summary'));
     }
+    position(target, event.clientX, event.clientY);
+    if (changed) {
+      for (let element = hover; element; element = element.parentElement) {
+        hoverChanges.observe(element, {
+          childList:true, attributes:true,
+          attributeFilter:['class','style','hidden','open','inert','data-cursor-hidden'],
+        });
+      }
+    }
+  }
+
+  function position(target, clientX, clientY) {
     const layer = target.closest('dialog[open]') || document.fullscreenElement || document.body;
     if (overlay.parentNode !== layer) {
       particles.length = 0;
@@ -165,16 +181,8 @@ function mountCursor() {
       activeTheme = nextTheme;
       lastX = lastY = undefined;
     }
-    x = event.clientX;
-    y = event.clientY;
-    if (changed) {
-      for (let element = hover; element; element = element.parentElement) {
-        hoverChanges.observe(element, {
-          childList:true, attributes:true,
-          attributeFilter:['class','style','hidden','open','inert','data-cursor-hidden'],
-        });
-      }
-    }
+    x = clientX;
+    y = clientY;
     spawn();
     schedule();
   }
@@ -253,9 +261,24 @@ function mountCursor() {
 
   resize();
   addEventListener('resize', resize, {passive:true});
-  addEventListener('pointermove', enter, {passive:true});
+  addEventListener('pointermove', event => {
+    if (mouse.matches && event.pointerType === 'mouse') enter(event);
+  }, {passive:true});
+  addEventListener('warm-house-gesture-cursor', event => {
+    const point = event.detail;
+    if (!point?.target?.isConnected || point.target.ownerDocument !== document) {
+      if (source === 'gesture') hide();
+      return;
+    }
+    if (source === 'mouse') hide();
+    source = 'gesture';
+    hover = point.target;
+    expanded = Boolean(point.active);
+    gestureTheme = point.theme;
+    position(hover, point.x, point.y);
+  });
   addEventListener('pointerout', event => {
-    if (!event.relatedTarget || event.relatedTarget.tagName === 'IFRAME') hide();
+    if (source === 'mouse' && (!event.relatedTarget || event.relatedTarget.tagName === 'IFRAME')) hide();
   }, {passive:true});
   addEventListener('blur', hide);
   addEventListener('pagehide', hide);

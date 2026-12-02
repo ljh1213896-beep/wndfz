@@ -29,6 +29,7 @@ async function tabletop(ctx) {
   fillLight.intensity=1.1;
   camera.position.set(0,3.85,2.8);
   camera.lookAt(0,.08,0);
+  return table.position.y+table.geometry.parameters.height/2;
 }
 
 let physics;
@@ -45,15 +46,19 @@ function loadPhysics(){
 
 export async function marbleTray(ctx){
   const {scene,canvas,listen,status,finish,button,signal}=ctx;
-  const [M]=await Promise.all([loadPhysics(),tabletop(ctx)]);
+  const [M,tableTop]=await Promise.all([loadPhysics(),tabletop(ctx)]);
   if(signal.aborted)return;
-  const engine=M.Engine.create();
+  const engine=M.Engine.create({positionIterations:10, velocityIterations:6});
   engine.gravity.x=engine.gravity.y=0;
   const tray=new T.Group();
   scene.add(tray);
   const mount=(object)=>{tray.add(object);return object;};
   const wood=scene.children.find(object=>object.isMesh)?.material;
   const boardWidth=3.6, boardDepth=2.54, surface=.14;
+  const baseWidth=3.95, baseDepth=2.89, baseHeight=.21, baseY=-.035;
+  const baseBottom=baseY-baseHeight/2;
+  const clearance=.012;
+  tray.position.y=tableTop+clearance-baseBottom;
   const start={x:-1.29,z:.57}, goal={x:1.22,z:-.60};
   const holes=[{x:-.93,z:-.69,r:.155},{x:.96,z:.71,r:.154}];
 
@@ -65,7 +70,7 @@ export async function marbleTray(ctx){
   function piece(geo,material,x,y,z){
     const object=new T.Mesh(geo,material);object.position.set(x,y,z);return mount(object);
   }
-  piece(new T.BoxGeometry(3.95,.21,2.89),frameMaterial,0,-.035,0);
+  piece(new T.BoxGeometry(baseWidth,baseHeight,baseDepth),frameMaterial,0,baseY,0);
   for(const end of [-1,1]){
     piece(new T.BoxGeometry(3.85,.025,.075),brass,0,.075,end*1.34);
     piece(new T.BoxGeometry(.075,.025,2.62),brass,end*1.89,.075,0);
@@ -96,7 +101,7 @@ export async function marbleTray(ctx){
   }
   rail(0,-1.28,3.82,.12);rail(0,1.28,3.82,.12);
   rail(-1.81,0,.12,2.51);rail(1.81,0,.12,2.51);
-  rail(-.40,-.89,.107,.58,.087);rail(.38,.87,.107,.59,.087);
+  rail(-.40,-.89,.107,.58,.103);rail(.38,.87,.107,.59,.103);
   for (const x of [-1.84,1.84]) for (const z of [-1.28,1.28]) {
     piece(new T.CylinderGeometry(.033,.033,.013,14),brass,x,.265,z);
   }
@@ -114,10 +119,15 @@ export async function marbleTray(ctx){
   ctx.keyLight.color.set('#ffe3bd');ctx.keyLight.position.set(-2.9,4.7,2.2);ctx.keyLight.intensity=3.3;
   ctx.fillLight.intensity=.75;
   const rim=new T.DirectionalLight('#c7dcff',1.25);rim.position.set(2,4,-3);scene.add(rim);
-  ctx.camera.position.set(.18,3.95,2.45);ctx.camera.lookAt(0,.12,-.02);
+  ctx.camera.position.set(.18,4.12,2.58);ctx.camera.lookAt(0,.27,-.02);
   scene.background.set('#42322e');
 
   const radius=.092;
+  const stepTime=1/120;
+  const maxSpeed=8;
+  // Keep the sphere inside the inner faces, even if a rail contact is missed.
+  const boundX=(1.81-.06-radius)*unit;
+  const boundZ=(1.28-.06-radius)*unit;
   const ball=M.Bodies.circle(start.x*unit,start.z*unit,radius*unit,{frictionAir:.065,restitution:.32});
   M.Composite.add(engine.world,ball);
   const pivot=new T.Group();tray.add(pivot);
@@ -145,14 +155,14 @@ export async function marbleTray(ctx){
   const aim=new T.Vector2(), tilt=new T.Vector2(), keys=new Set();
   const directions={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
     ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
-  let pointer=null,originX=0,originY=0,clock=0,drop=0,settled=0,done=false;
+  let pointer=null,originX=0,originY=0,clock=0,drop,settled=0,done=false;
   const instruction='拖动木盘或用方向键，把蓝玻璃珠送进黄铜圆环。';
   status(instruction);
   function reset(){
     if(done)return;
     M.Body.setPosition(ball,{x:start.x*unit,y:start.z*unit});
     M.Body.setVelocity(ball,{x:0,y:0});
-    pivot.rotation.set(0,0,0);drop=settled=0;
+    pivot.rotation.set(0,0,0);drop=null;settled=clock=0;
     aim.set(0,0);tilt.set(0,0);
     status(instruction);
   }
@@ -160,7 +170,7 @@ export async function marbleTray(ctx){
   listen(canvas,'pointerdown',event=>{
     if(!event.isPrimary||event.button!==0)return;
     pointer=event.pointerId;originX=event.clientX;originY=event.clientY;
-    canvas.setPointerCapture(pointer);
+    if(event.pointerType!=='gesture')canvas.setPointerCapture(pointer);
   });
   listen(canvas,'pointermove',event=>{
     if(event.pointerId!==pointer)return;
@@ -178,6 +188,43 @@ export async function marbleTray(ctx){
   });
   const pressed=(name)=>[...keys].some(key=>directions[key]===name);
   const roll=new T.Vector3(),axis=new T.Vector3(),turn=new T.Quaternion();
+  const trayRotation=new T.Matrix4();
+
+  function tiltTray() {
+    tray.rotation.z=-tilt.x*.176;
+    tray.rotation.x=tilt.y*.176;
+    // Keep the lowest corner of the rotating base just above the tabletop.
+    const matrix=trayRotation.makeRotationFromEuler(tray.rotation).elements;
+    const lowest=baseBottom*matrix[5]-baseWidth*.5*Math.abs(matrix[1])-baseDepth*.5*Math.abs(matrix[9]);
+    tray.position.y=tableTop+clearance-lowest;
+  }
+
+  function stepBall(){
+    const speed=M.Body.getSpeed(ball);
+    if(speed>maxSpeed)M.Body.setSpeed(ball,maxSpeed);
+    M.Engine.update(engine,stepTime*1000);
+    const {x,y}=ball.position;
+    const boundedX=T.MathUtils.clamp(x,-boundX,boundX),boundedY=T.MathUtils.clamp(y,-boundZ,boundZ);
+    if(x!==boundedX || y!==boundedY){
+      const velocity=M.Body.getVelocity(ball);
+      M.Body.setPosition(ball,{x:boundedX,y:boundedY});
+      M.Body.setVelocity(ball,{
+        x:(x-boundedX)*velocity.x>0 ? -velocity.x*.32 : velocity.x,
+        y:(y-boundedY)*velocity.y>0 ? -velocity.y*.32 : velocity.y,
+      });
+    }
+    const px=ball.position.x/unit,pz=ball.position.y/unit;
+    const hole=holes.find(hole=>Math.hypot(px-hole.x,pz-hole.z)<hole.r-.036);
+    if(hole){
+      drop={hole,x:px,z:pz,time:0};
+      clock=0;
+      status('掉进小洞了，弹珠会回到起点。');
+      return;
+    }
+    settled=Math.hypot(px-goal.x,pz-goal.z)<.215 ? settled+stepTime : 0;
+    if(settled>.10){done=true;finish('蓝玻璃珠滚进了黄铜圆环。');}
+  }
+
   signal.addEventListener('abort',()=>{
     M.Engine.clear(engine);
     shadowMap.dispose();
@@ -190,16 +237,19 @@ export async function marbleTray(ctx){
     const tz=T.MathUtils.clamp(aim.y+Number(pressed('down'))-Number(pressed('up')),-1,1);
     tilt.x=T.MathUtils.damp(tilt.x,done||drop?0:tx,8.8,dt);
     tilt.y=T.MathUtils.damp(tilt.y,done||drop?0:tz,8.8,dt);
-    tray.rotation.z=-tilt.x*.176;tray.rotation.x=tilt.y*.176;
+    tiltTray();
     engine.gravity.x=tilt.x*.43;engine.gravity.y=tilt.y*.43;
     let x=ball.position.x/unit,z=ball.position.y/unit;
     if(drop){
-      drop+=dt;
-      if(drop>.56)reset();
+      drop.time+=dt;
+      if(drop.time>.56)reset();
     }else if(!done){
       const prevX=x,prevZ=z;
       clock+=dt;
-      while(clock>=1/60){M.Engine.update(engine,1000/60);clock-=1/60;}
+      while(clock>=stepTime && !drop && !done){
+        clock-=stepTime;
+        stepBall();
+      }
       x=ball.position.x/unit;z=ball.position.y/unit;
       roll.set(x-prevX,0,z-prevZ);
       const travel=roll.length();
@@ -207,16 +257,13 @@ export async function marbleTray(ctx){
         axis.set(roll.z,0,-roll.x).normalize();
         pivot.quaternion.premultiply(turn.setFromAxisAngle(axis,travel/radius));
       }
-      if(holes.some(hole=>Math.hypot(x-hole.x,z-hole.z)<hole.r-.036)){
-        drop=.001;status('掉进小洞了，弹珠会回到起点。');
-      }
-      if(Math.hypot(x-goal.x,z-goal.z)<.215){
-        settled+=dt;
-        if(settled>.10){done=true;finish('蓝玻璃珠滚进了黄铜圆环。');}
-      }else settled=0;
     }
-    pivot.position.set(ball.position.x/unit,surface+radius-drop*.37,ball.position.y/unit);
-    pivot.scale.setScalar(Math.max(.12,1-drop*1.5));
+    const fall=drop ? Math.max(0,drop.time-.12) : 0;
+    const center=drop ? Math.min(1,drop.time/.12) : 0;
+    const displayX=drop ? T.MathUtils.lerp(drop.x,drop.hole.x,center) : ball.position.x/unit;
+    const displayZ=drop ? T.MathUtils.lerp(drop.z,drop.hole.z,center) : ball.position.y/unit;
+    pivot.position.set(displayX,surface+radius-fall*.47,displayZ);
+    pivot.scale.setScalar(Math.max(.12,1-fall*1.8));
     contact.visible=!drop;
     contact.position.set(pivot.position.x+.02,surface+.003,pivot.position.z-.025);
   }};
@@ -246,7 +293,7 @@ export async function flowerWindow(ctx){
     if(Math.abs(angle)>1.25){ready=true;status('轻点花盆，把水浇在根部');}
   }
   function pourWater(){if(ready && pour<0)pour=0;}
-  listen(canvas,'pointerdown',e=>{startX=lastX=e.clientX;canvas.setPointerCapture(e.pointerId);});
+  listen(canvas,'pointerdown',e=>{startX=lastX=e.clientX;if(e.pointerType!=='gesture')canvas.setPointerCapture(e.pointerId);});
   listen(canvas,'pointermove',e=>{if(startX!==null){rotate((e.clientX-lastX)*.013);lastX=e.clientX;}});
   listen(canvas,'pointerup',e=>{
     if(startX!==null && Math.abs(e.clientX-startX)<6 && pick(e,potMeshes).length)pourWater();

@@ -34,7 +34,7 @@
 <footer><div id="chapters"></div><span id="hint">拖动旋转　·　滚轮靠近</span></footer><dialog><h2>暂停片刻</h2><p>房间会等你回来。</p><div id="settings"></div></dialog><noscript>请启用 JavaScript 以渲染三维粒子。</noscript></main><script type="module">
   const opening = new URLSearchParams(location.search).get('story') === 'opening';
   if (opening && window === window.parent) {
-    import('./entry-preload.js?v=background-2');
+    import('./entry-preload.js?v=subtitle-1');
   } else {
     if (opening) {
       const slate = document.querySelector('#film-opening');
@@ -74,5 +74,5 @@
       console.error(error);
     });
   }
-</script><script type="module" data-scene-cursor="home" src="./scene-cursor.js?v=2"></script>
+</script><script type="module" data-scene-cursor="home" src="./scene-cursor.js?v=themed-hands-1"></script>
 </body></html>

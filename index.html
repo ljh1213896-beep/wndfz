@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#171315">
   <title>温暖的房子</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./scene-preview.css?v=walking-dev-1">
+  <link rel="stylesheet" href="./scene-preview.css?v=project-hand-1">
   <link rel="stylesheet" href="./childhood-games.css?v=boots-cursor-1">
   <link rel="stylesheet" href="./film-story.css?v=auto-ending-1">
   <link rel="stylesheet" href="./film-credits.css?v=text-interlude-1">
@@ -102,13 +102,16 @@
     const retryPreview = document.querySelector('#retry-preview');
     retryPreview.addEventListener('click', () => location.reload());
     if (document.documentElement.classList.contains('show-viewer')) {
-      import('./scene-preview.js?v=paper-boots-dream-1').catch(error => {
+      import('./scene-preview.js?v=subtitle-1').catch(error => {
         document.querySelector('#preview-message').textContent = '预览程序加载失败。';
         retryPreview.hidden = false;
         console.error(error);
       });
+    } else if (window === parent && query.get('story') === 'rooms') {
+      const {installRoomHandInput} = await import('./room-hand-input.js?v=subtitle-1');
+      installRoomHandInput();
     }
   </script>
-<script type="module" data-scene-cursor="rooms" src="./scene-cursor.js?v=2"></script>
+<script type="module" data-scene-cursor="rooms" src="./scene-cursor.js?v=themed-hands-1"></script>
 </body>
 </html>
