@@ -33,16 +33,46 @@
 <div id="markers"></div><span id="target" hidden></span><aside id="catalog" aria-label="房间物件" hidden></aside><section id="caption" aria-live="polite"><div id="act"></div><h1></h1><p id="line"></p><div id="actions"></div></section>
 <footer><div id="chapters"></div><span id="hint">拖动旋转　·　滚轮靠近</span></footer><dialog><h2>暂停片刻</h2><p>房间会等你回来。</p><div id="settings"></div></dialog><noscript>请启用 JavaScript 以渲染三维粒子。</noscript></main><script type="module">
   const opening = new URLSearchParams(location.search).get('story') === 'opening';
-  if (opening && window === window.parent) import('./entry-preload.js?v=background-1');
-  else import('./theatre.js?v=experience-1').then(() => {
-    if (opening && window !== window.parent) {
+  if (opening && window === window.parent) {
+    import('./entry-preload.js?v=background-2');
+  } else {
+    if (opening) {
+      const slate = document.querySelector('#film-opening');
+      const line = document.querySelector('#opening-line');
+      const skip = document.querySelector('#skip-opening');
+      const subtitles = [
+        ['朋友送了我一只小熊。',430],
+        ['一只布偶熊，我已经成年了，怎么会喜欢这样的玩具呢？',3150],
+        ['对啊，我已经成年了。',6600],
+      ];
+      slate.hidden = false;
+      window.openingDialogue = new Promise(resolve => {
+        const timers = subtitles.map(([caption, delay]) => setTimeout(() => {
+          line.textContent = caption;
+          if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+            line.getAnimations().forEach(animation => animation.cancel());
+            line.animate([{opacity:0},{opacity:1,offset:.17},{opacity:1,offset:.82},{opacity:0}],
+              {duration:delay===3150 ? 3260 : 2450,fill:'both'});
+          }
+        },delay));
+        function finish() {
+          timers.forEach(clearTimeout);
+          line.getAnimations().forEach(animation => animation.cancel());
+          line.textContent = '正在准备房间…';
+          skip.hidden = true;
+          resolve();
+        }
+        timers.push(setTimeout(finish,9550));
+        skip.addEventListener('click',finish,{once:true});
+      });
       window.parent.dispatchEvent(new CustomEvent('warm-house-opening-ready', {detail:window}));
     }
-  }).catch(error => {
-    if (opening && window !== window.parent) {
-      window.parent.dispatchEvent(new CustomEvent('warm-house-opening-error', {detail:window}));
-    }
-    console.error(error);
-  });
+    import('./theatre.js?v=background-1').catch(error => {
+      if (opening && window !== window.parent) {
+        window.parent.dispatchEvent(new CustomEvent('warm-house-opening-error', {detail:window}));
+      }
+      console.error(error);
+    });
+  }
 </script><script type="module" data-scene-cursor="home" src="./scene-cursor.js?v=2"></script>
 </body></html>

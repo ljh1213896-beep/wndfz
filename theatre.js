@@ -16,11 +16,6 @@ function showOpening(show) {
  document.body.classList.toggle('film-start',show);
 }
 if(opening) showOpening(true);
-const openingLines = [
- '朋友送了我一只小熊。',
- '一只布偶熊，我已经成年了，怎么会喜欢这样的玩具呢？',
- '对啊，我已经成年了。',
-];
 const storyRoom = ['rural', 'town'].includes(route.get('room')) ? route.get('room') : null;
 const q=s=>document.querySelector(s), stage=q('#stage'),canvas=q('canvas'),dialog=q('dialog');
 const $btn=(id,label,main=false)=>'<button data-do="'+id+'" class="'+(main?'mainbtn':'sub')+'">'+label+'</button>';
@@ -51,7 +46,6 @@ const chapters=['桌上的旧熊','童年房间','房屋失序','回到现实','
 let act='entry',paused=false,quiet=false,soft=matchMedia('(prefers-reduced-motion:reduce)').matches,elapsed=0,clock=0,tween=null,viewHeight=8.5,offset=.14,screenScale=1,last=performance.now();
 const pins=[];
 let walk=null;
-let openingTimers=[];
 function inRoom(){return ['room','choice','breaking'].includes(act)}
 function feedback(name,line){q('h1').textContent=name;q('#line').textContent=line}
 function size(){
@@ -207,20 +201,12 @@ window.addEventListener('pageshow',event=>{if(event.persisted&&act==='handoff')e
 enter(first,true);size();
 if(opening){
  const finishOpening=()=>{
-   openingTimers.forEach(clearTimeout);
    showOpening(false);
    last=performance.now();
    draw(0);
    q('#actions button')?.focus({preventScroll:true});
  };
- q('#skip-opening').addEventListener('click',finishOpening);
- const cues=[430,3150,6600];
- openingTimers=cues.map((time,index)=>setTimeout(()=>{
-   openingLine.textContent=openingLines[index];
-   openingLine.getAnimations().forEach(animation=>animation.cancel());
-   if(!soft)openingLine.animate([{opacity:0},{opacity:1,offset:.22},{opacity:1,offset:.76},{opacity:0}],{duration:index===1?3260:2450,fill:'both'});
- },time));
- openingTimers.push(setTimeout(finishOpening,9550));
+ window.openingDialogue.then(finishOpening);
 }else draw(0);stage.dataset.ready='true';stage.dataset.particles=cloud.count;requestAnimationFrame(tick);
 
 

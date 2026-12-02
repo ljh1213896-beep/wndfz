@@ -1,5 +1,5 @@
 import {cacheName} from './entry-preload-cache.js';
-import {createExperienceShell} from './experience-shell.js?v=3';
+import {createExperienceShell} from './experience-shell.js?v=4';
 
 async function openCache() {
   if (!navigator.serviceWorker || !window.caches) throw new Error('Preload cache unavailable');
@@ -34,7 +34,7 @@ async function warmModels(experience) {
     return part(a.path) - part(b.path);
   });
   pending.push({path:'./plates/venice-sunset.hdr'});
-  while (pending.length) {
+  while (pending.length && !experience.hasExited()) {
     if (!experience.isPrefetchWindow()) {
       await new Promise(resolve => setTimeout(resolve,450));
       continue;

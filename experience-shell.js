@@ -128,7 +128,9 @@ export function createExperienceShell(gate) {
     frame.contentDocument.querySelector('#skip-opening')?.focus({preventScroll:true});
   });
   window.addEventListener('warm-house-opening-error', event => {
-    if (active || event.detail !== frame?.contentWindow) return;
+    if (event.detail !== frame?.contentWindow) return;
+    active = false;
+    gate.hidden = false;
     frame.remove();
     frame = null;
     gate.querySelector('#entry-preload-status').textContent = '开场画面加载失败，请重试。';
@@ -189,5 +191,5 @@ export function createExperienceShell(gate) {
       Boolean(child.querySelector('#film-opening:not([hidden]), #childhood-game[open] .chapter-intro'));
   }
 
-  return {enterFullscreen, start, isPrefetchWindow};
+  return {enterFullscreen, start, isPrefetchWindow, hasExited:() => !ended.hidden};
 }
