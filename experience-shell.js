@@ -181,5 +181,13 @@ export function createExperienceShell(gate) {
     document.body.append(frame);
   }
 
-  return {enterFullscreen, start};
+  function isPrefetchWindow() {
+    if (!active || settings.open || document.hidden) return false;
+    const child = frame?.contentDocument;
+    if (!child) return false;
+    return new URLSearchParams(child.location.search).get('story') === 'rooms' ||
+      Boolean(child.querySelector('#film-opening:not([hidden]), #childhood-game[open] .chapter-intro'));
+  }
+
+  return {enterFullscreen, start, isPrefetchWindow};
 }

@@ -8,8 +8,6 @@
       <p class="entry-description">面向童年创伤关怀的沉浸式交互空间</p>
       <div class="entry-actions">
         <button id="prepare-entry" class="mainbtn" type="button">加载</button>
-        <button id="enter-without-preload" class="sub" type="button" hidden>直接进入</button>
-        <progress aria-label="资源准备进度" hidden></progress>
         <p id="entry-preload-status" role="status"></p>
       </div>
     </div>
@@ -35,7 +33,7 @@
 <div id="markers"></div><span id="target" hidden></span><aside id="catalog" aria-label="房间物件" hidden></aside><section id="caption" aria-live="polite"><div id="act"></div><h1></h1><p id="line"></p><div id="actions"></div></section>
 <footer><div id="chapters"></div><span id="hint">拖动旋转　·　滚轮靠近</span></footer><dialog><h2>暂停片刻</h2><p>房间会等你回来。</p><div id="settings"></div></dialog><noscript>请启用 JavaScript 以渲染三维粒子。</noscript></main><script type="module">
   const opening = new URLSearchParams(location.search).get('story') === 'opening';
-  if (opening && window === window.parent) import('./entry-preload.js?v=experience-2');
+  if (opening && window === window.parent) import('./entry-preload.js?v=background-1');
   else import('./theatre.js?v=experience-1').then(() => {
     if (opening && window !== window.parent) {
       window.parent.dispatchEvent(new CustomEvent('warm-house-opening-ready', {detail:window}));
